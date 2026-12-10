@@ -3,18 +3,19 @@ extends RefCounted
 ## Genera todas las jugadas legales de una mano (secuencias de 1..max_tiles fichas).
 
 
-static func enumerate(chain: Chain, hand: Array[Tile], max_tiles: int) -> Array:
+static func enumerate(chain: Chain, hand: Array[Tile], max_tiles: int,
+		allowed_sides: Array[int] = [Chain.Side.LEFT, Chain.Side.RIGHT]) -> Array:
 	var out: Array = []
 	var current: Array[Placement] = []
-	_recurse(chain, hand, current, max_tiles, out)
+	_recurse(chain, hand, current, max_tiles, allowed_sides, out)
 	return out
 
 
 static func _recurse(chain: Chain, remaining: Array[Tile], current: Array[Placement],
-		max_tiles: int, out: Array) -> void:
+		max_tiles: int, allowed_sides: Array[int], out: Array) -> void:
+	var sides: Array[int] = allowed_sides
 	# Con la mesa vacía o los extremos iguales, ambos lados dan el mismo resultado: probamos uno.
-	var sides: Array[int] = [Chain.Side.LEFT, Chain.Side.RIGHT]
-	if chain.is_empty() or chain.left_end == chain.right_end:
+	if (chain.is_empty() or chain.left_end == chain.right_end) and allowed_sides.has(Chain.Side.RIGHT):
 		sides = [Chain.Side.RIGHT]
 	for tile in remaining:
 		for side in sides:
@@ -28,4 +29,4 @@ static func _recurse(chain: Chain, remaining: Array[Tile], current: Array[Placem
 			if seq.size() < max_tiles:
 				var rest: Array[Tile] = remaining.duplicate()
 				rest.erase(tile)
-				_recurse(next_chain, rest, seq, max_tiles, out)
+				_recurse(next_chain, rest, seq, max_tiles, allowed_sides, out)

@@ -15,7 +15,7 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 
 **Puerta:** las reglas base se explican en 1 minuto y tienen sentido jugadas a mano.
 
-## Fase 1 — Prototipo feo (3–4 semanas) ← ESTAMOS ACÁ
+## Fase 1 — Prototipo feo (3–4 semanas) ✔
 
 - [x] Pantalla de ronda: mano, mesa, seleccionar y colocar fichas, preview de la jugada
 - [x] Contador animado de Fichas × Mult (versión básica)
@@ -23,18 +23,23 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 - [x] Tienda mínima: 11 amuletos y tizas, vender y barajar
 - [x] Pantallas de cobro, victoria y derrota (con semilla repetible)
 - [x] Simulador v0 (`tools/simular.bat`): un bot codicioso juega N runs y reporta dónde pierde
-- [ ] Playtest del usuario: ¿3 fichas por turno se siente bien? ¿la dificultad?
+- [x] Playtest del usuario: "se entiende, pero todavía no es disfrutable" → la fase 2 ataca eso
 
 **Puerta:** ¿es divertido 10 minutos con cuadrados grises? Si no, se corrige antes de seguir.
 
-## Fase 2 — Vertical slice (6–8 semanas)
+## Fase 2 — Vertical slice (6–8 semanas) ← ESTAMOS ACÁ
 
-- [ ] Dirección de arte definida: paleta, fuente, ficha final, fondo con shader
-- [ ] Juice completo en el puntaje (sonidos, temblor, partículas)
-- [ ] 30 amuletos, 5 estampitas, 9 tizas, 4 mejoras de ficha
-- [ ] 3 capos
-- [ ] Menú principal, opciones y guardado de la run
+- [x] Dirección de arte: paleta de bar de los 70, fuente Monogram, fichas con puntos de colores, cartas e íconos pixel art generados por código
+- [x] Fondo animado con shader (paño, lámpara, humo con dither) y filtro CRT opcional
+- [x] Juice en el puntaje: sonidos que suben de tono, temblor, chispas, textos flotantes, "¡BOOM!" al superar el objetivo
+- [x] Audio: 23 efectos y un loop de jazz de bar, sintetizados (`tools/gen_audio.py`)
+- [x] Contenido: 30 amuletos en 4 rarezas, 9 estampitas, 9 tizas, 3 sobres, 4 mejoras de ficha
+- [x] 9 capos con reglas (uno por mesa, sorteado)
+- [x] Menú principal, pausa, opciones (volúmenes, CRT, temblor, velocidad, pantalla completa) y guardado de la run
+- [x] Simulador actualizado (usa estampitas, sobres y tizas) y rebalanceo: el bot gana ~11 %, mediana mesa 5
+- [ ] Playtest del usuario con la versión nueva
 - [ ] Playtest con 3–5 personas externas
+- [ ] Revisión del arte con ojo humano (posible ayuda de una artista)
 
 **Puerta:** alguien externo juega 3 runs seguidas porque quiere.
 

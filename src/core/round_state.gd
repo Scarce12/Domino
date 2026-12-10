@@ -17,36 +17,61 @@ var money_earned: int = 0
 var base_money: int = 0
 var turns_left: int = TURNS
 var discards_left: int = DISCARDS
+var hand_size: int = HAND_SIZE
+var max_tiles: int = Scoring.MAX_TILES_PER_PLAY
 var levels: Dictionary = {}
 var amuletos: Array[Amuleto] = []
+var capo: Capo = null
+var jugadas_played: Array[int] = []
 
 
 func _init(collection: Array[Tile], rng: RandomNumberGenerator, p_target: int,
-		p_levels: Dictionary = {}, p_amuletos: Array[Amuleto] = []) -> void:
+		p_levels: Dictionary = {}, p_amuletos: Array[Amuleto] = [], p_capo: Capo = null) -> void:
 	pozo = Pozo.new(collection, rng)
 	target = p_target
 	levels = p_levels
 	amuletos = p_amuletos
+	capo = p_capo
+	for am in amuletos:
+		am.modify_round(self)
+	if capo:
+		capo.modify_round(self)
 	refill_hand()
 
 
 func refill_hand() -> void:
-	hand.append_array(pozo.draw(HAND_SIZE - hand.size()))
+	hand.append_array(pozo.draw(hand_size - hand.size()))
+
+
+func allowed_sides() -> Array[int]:
+	if capo:
+		return capo.allowed_sides()
+	return [Chain.Side.LEFT, Chain.Side.RIGHT]
 
 
 ## Calcula el resultado de una jugada sin aplicarla (para mostrar una vista previa).
 func preview(placements: Array[Placement]) -> PlayResult:
 	if turns_left <= 0:
 		return PlayResult.invalid("No quedan turnos.")
+	var sides := allowed_sides()
 	for p in placements:
 		if not hand.has(p.tile):
 			return PlayResult.invalid("%s no está en tu mano." % p.tile)
+		if not sides.has(p.side):
+			return PlayResult.invalid("%s: no se puede jugar de ese lado." % capo.display_name)
 	var extra := {
 		"turns_left": turns_left,
 		"is_last_turn": turns_left == 1,
 		"money": base_money + money_earned,
+		"pozo_size": pozo.size(),
+		"discards_left": discards_left,
 	}
-	return Scoring.evaluate(chain, placements, levels, amuletos, extra)
+	var result := Scoring.evaluate(chain, placements, levels, amuletos, extra, max_tiles, capo)
+	if result.valid and capo:
+		var err := capo.validate(placements, result.jugada, self)
+		if err != "":
+			return PlayResult.invalid(err)
+	return result
 
 
 func play(placements: Array[Placement]) -> PlayResult:
@@ -59,6 +84,11 @@ func play(placements: Array[Placement]) -> PlayResult:
 	score += result.total
 	money_earned += result.money
 	turns_left -= 1
+	jugadas_played.append(result.jugada)
+	for am in amuletos:
+		am.on_played(result, result.ctx)
+	if capo:
+		capo.on_played(result, self)
 	refill_hand()
 	return result
 
@@ -84,12 +114,19 @@ func pass_turn() -> void:
 
 
 func legal_moves() -> Array:
-	return Moves.enumerate(chain, hand, Scoring.MAX_TILES_PER_PLAY)
+	return Moves.enumerate(chain, hand, max_tiles, allowed_sides())
+
+
+func can_play_tile(t: Tile) -> bool:
+	for side in allowed_sides():
+		if chain.can_place(t, side):
+			return true
+	return false
 
 
 func has_legal_play() -> bool:
 	for t in hand:
-		if chain.fits_anywhere(t):
+		if can_play_tile(t):
 			return true
 	return false
 

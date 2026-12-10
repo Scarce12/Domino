@@ -6,10 +6,10 @@ enum Enhancement { NONE, GOLD, GLASS, FIRE, STONE }
 
 var a: int
 var b: int
-var enhancement: Enhancement = Enhancement.NONE
+var enhancement: int = Enhancement.NONE
 
 
-func _init(p_a: int = 0, p_b: int = 0, p_enhancement: Enhancement = Enhancement.NONE) -> void:
+func _init(p_a: int = 0, p_b: int = 0, p_enhancement: int = Enhancement.NONE) -> void:
 	a = p_a
 	b = p_b
 	enhancement = p_enhancement

@@ -19,6 +19,20 @@ func stream(stream_name: String) -> RandomNumberGenerator:
 	return _streams[stream_name]
 
 
+## Estado de todos los flujos (para guardar la partida). Los números se guardan como texto
+## porque JSON pierde precisión con enteros de 64 bits.
+func save_states() -> Dictionary:
+	var out := {}
+	for name in _streams:
+		out[name] = str((_streams[name] as RandomNumberGenerator).state)
+	return out
+
+
+func load_states(states: Dictionary) -> void:
+	for name in states:
+		stream(name).state = int(str(states[name]))
+
+
 ## Mezcla in-place (Fisher-Yates) usando el generador dado.
 static func shuffle(array: Array, rng: RandomNumberGenerator) -> void:
 	for i in range(array.size() - 1, 0, -1):

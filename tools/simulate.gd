@@ -5,12 +5,17 @@ extends SceneTree
 ## Estrategia del bot:
 ##  - Turno: prueba todas las jugadas legales y elige la de mayor puntaje inmediato.
 ##  - Sin jugadas legales: descarta las fichas que no encajan (o pasa si no le quedan descartes).
-##  - Tienda: compra amuletos si puede; con lo que sobra (guardando $5) compra tizas.
+##  - Estampitas: al empezar la ronda las usa sobre las mejores fichas de la mano.
+##  - Tienda: compra amuletos (los más raros primero), sobres y tizas de las jugadas que más usa,
+##    y estampitas si tiene lugar, guardando $5 para el interés.
 
 var _losses := {}       # "mesa-rival" -> cantidad
 var _wins := 0
 var _turn_scores := {}  # mesa -> [suma, cantidad]
 var _amuleto_wins := {} # id -> [runs con el amuleto, victorias]
+var _capo_losses := {}  # id -> derrotas contra ese Capo
+var _capo_faced := {}   # id -> veces enfrentado
+var _jugada_count := {} # jugada -> veces jugada (por run, para elegir tizas)
 
 
 func _initialize() -> void:
@@ -28,14 +33,20 @@ func _initialize() -> void:
 
 
 func _play_run(run: RunState) -> void:
+	_jugada_count = {}
 	while not run.is_over:
 		var rs := run.start_round()
+		if rs.capo:
+			_capo_faced[rs.capo.id] = _capo_faced.get(rs.capo.id, 0) + 1
+		_use_consumables(run, rs)
 		while not rs.is_won() and not rs.is_lost():
 			_bot_turn(run, rs)
 		if rs.is_lost():
 			run.fail()
 			var key := "%d-%d" % [run.mesa, run.rival]
 			_losses[key] = _losses.get(key, 0) + 1
+			if rs.capo:
+				_capo_losses[rs.capo.id] = _capo_losses.get(rs.capo.id, 0) + 1
 			break
 		run.cash_out()
 		if not run.is_over:
@@ -50,41 +61,100 @@ func _play_run(run: RunState) -> void:
 
 
 func _bot_turn(run: RunState, rs: RoundState) -> void:
-	var moves := rs.legal_moves()
-	if moves.is_empty():
+	var best: Array[Placement] = []
+	var best_total := -1
+	for m in rs.legal_moves():
+		var typed: Array[Placement] = []
+		typed.assign(m)
+		var r := rs.preview(typed)
+		if r.valid and r.total > best_total:
+			best_total = r.total
+			best = typed
+	if best.is_empty():
 		var dead: Array[Tile] = []
 		for t in rs.hand:
-			if not rs.chain.fits_anywhere(t) and dead.size() < RoundState.MAX_DISCARD:
+			if not rs.can_play_tile(t) and dead.size() < RoundState.MAX_DISCARD:
 				dead.append(t)
-		if rs.discards_left > 0 and not dead.is_empty():
+		if dead.is_empty():
+			dead.append(rs.hand[0])
+		if rs.discards_left > 0:
 			rs.discard(dead)
 		else:
 			rs.pass_turn()
 		return
-	var best: Array[Placement]
-	var best_total := -1
-	for m in moves:
-		var typed: Array[Placement] = []
-		typed.assign(m)
-		var r := rs.preview(typed)
-		if r.total > best_total:
-			best_total = r.total
-			best = typed
 	var result := run.play(best)
+	_jugada_count[result.jugada] = _jugada_count.get(result.jugada, 0) + 1
 	var entry: Array = _turn_scores.get(run.mesa, [0, 0])
 	entry[0] += result.total
 	entry[1] += 1
 	_turn_scores[run.mesa] = entry
 
 
+## Usa las estampitas al empezar la ronda, sobre las fichas de más puntos de la mano.
+func _use_consumables(run: RunState, rs: RoundState) -> void:
+	var i := run.consumables.size() - 1
+	while i >= 0:
+		var id: String = run.consumables[i]
+		var sorted := rs.hand.duplicate()
+		sorted.sort_custom(func(a: Tile, b: Tile): return a.pips() > b.pips())
+		var plain: Array = sorted.filter(func(t: Tile): return t.enhancement == Tile.Enhancement.NONE)
+		var targets: Array[Tile] = []
+		var n: int = Estampitas.DEFS[id]["max"]
+		match id:
+			"tijera":
+				sorted.reverse()
+				for k in mini(n, sorted.size()):
+					targets.append(sorted[k])
+			"fortuna":
+				pass
+			_:
+				var pool: Array = plain if not plain.is_empty() else sorted
+				for k in mini(n, pool.size()):
+					targets.append(pool[k])
+		run.use_consumable(i, targets)
+		i -= 1
+
+
 func _bot_shop(run: RunState) -> void:
 	var shop := Shop.new(run)
-	for i in shop.offers.size():
-		if shop.offers[i]["kind"] == "amuleto" and shop.why_not(i) == "":
-			shop.buy(i)
-	for i in shop.offers.size():
-		if shop.offers[i]["kind"] == "tiza" and run.money - shop.offers[i]["price"] >= 5:
-			shop.buy(i)
+	for pass_n in 2:
+		var order := range(shop.offers.size())
+		order.sort_custom(func(a, b): return _offer_value(run, shop.offers[a]) > _offer_value(run, shop.offers[b]))
+		for i in order:
+			var o: Dictionary = shop.offers[i]
+			if shop.why_not(i) != "" or _offer_value(run, o) <= 0:
+				continue
+			var keep := 0 if o["kind"] == "amuleto" else 5
+			if run.money - o["price"] < keep:
+				continue
+			var choices := shop.buy(i)
+			if not choices.is_empty():
+				choices.sort_custom(func(a, b): return _choice_value(a) > _choice_value(b))
+				shop.take_choice(choices[0])
+		if pass_n == 0 and run.money >= shop.reroll_cost + 8 and run.can_add_amuleto():
+			shop.reroll()
+
+
+func _offer_value(run: RunState, o: Dictionary) -> float:
+	match o["kind"]:
+		"amuleto":
+			return 10.0 + o["amuleto"].rarity * 5.0 if run.can_add_amuleto() else 0.0
+		"tiza":
+			return 4.0 + _jugada_count.get(o["jugada"], 0)
+		"estampita":
+			return 3.0 if run.can_add_consumable() else 0.0
+		"sobre":
+			return 5.0
+	return 0.0
+
+
+func _choice_value(c: Dictionary) -> float:
+	match c["kind"]:
+		"tile":
+			return c["tile"].pips() + (10 if c["tile"].enhancement != Tile.Enhancement.NONE else 0)
+		"tiza":
+			return _jugada_count.get(c["jugada"], 0)
+	return 1.0
 
 
 func _report(runs: int, mesas: Array[int], ms: int) -> void:
@@ -101,9 +171,13 @@ func _report(runs: int, mesas: Array[int], ms: int) -> void:
 		var avg := 0.0
 		if _turn_scores.has(mesa):
 			avg = float(_turn_scores[mesa][0]) / _turn_scores[mesa][1]
-		row += "   | objetivo base %6d · promedio por turno %7.0f" % [target, avg]
+		row += "   | objetivo base %6d - promedio por turno %7.0f" % [target, avg]
 		print(row)
-	print("\nAmuletos (runs que lo tenían al final → % de victorias):")
+	print("\nCapos (derrotas / veces enfrentado):")
+	for id in _capo_faced:
+		print("  %-14s %4d / %4d  (%.0f%%)" % [id, _capo_losses.get(id, 0), _capo_faced[id],
+				100.0 * _capo_losses.get(id, 0) / _capo_faced[id]])
+	print("\nAmuletos (runs que lo tenían al final - % de victorias):")
 	for id in _amuleto_wins:
 		var e: Array = _amuleto_wins[id]
 		print("  %-20s %4d runs  %5.1f%%" % [id, e[0], 100.0 * e[1] / e[0]])

@@ -1,5 +1,5 @@
 extends Amuleto
-## +15 Fichas por cada mitad en blanco (0).
+## +15 Fichas por cada mitad en blanco.
 
 
 func _init() -> void:
@@ -7,6 +7,7 @@ func _init() -> void:
 	display_name = "La Blanca"
 	description = "+15 Fichas por cada mitad en blanco."
 	price = 4
+	rarity = 0
 
 
 func on_tile_scored(result: PlayResult, tile: Tile, _ctx: Dictionary) -> void:

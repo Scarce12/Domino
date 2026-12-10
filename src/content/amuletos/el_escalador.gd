@@ -1,12 +1,13 @@
 extends Amuleto
-## ×3 Mult si la jugada es Escalera.
+## Si la jugada es Escalera, x3 Mult.
 
 
 func _init() -> void:
 	id = "el_escalador"
 	display_name = "El Escalador"
-	description = "Si la jugada es Escalera, ×3 Mult."
-	price = 5
+	description = "Si la jugada es Escalera, x3 Mult."
+	price = 8
+	rarity = 2
 
 
 func on_play_scored(result: PlayResult, ctx: Dictionary) -> void:

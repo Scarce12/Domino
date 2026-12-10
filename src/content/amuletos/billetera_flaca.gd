@@ -7,6 +7,7 @@ func _init() -> void:
 	display_name = "Billetera Flaca"
 	description = "+1 Mult por cada $4 que tengas."
 	price = 6
+	rarity = 1
 
 
 func on_play_scored(result: PlayResult, ctx: Dictionary) -> void:

@@ -35,17 +35,17 @@ func _run() -> void:
 
 	main._start_run("TOUR1")
 	await _wait(0.3)
-	var screen: RoundScreen = main._screen
+	var screen = main._screen
 	await _shot("ronda")
 
 	# Elegir la mejor jugada de 2+ fichas que encuentre el generador de movimientos.
-	var rs := screen.rs
+	var rs: RoundState = screen.rs
 	var best: Array[Placement] = []
 	var best_total := -1
 	for m in rs.legal_moves():
 		var typed: Array[Placement] = []
 		typed.assign(m)
-		var r := rs.preview(typed)
+		var r: PlayResult = rs.preview(typed)
 		if typed.size() >= 2 and r.total > best_total:
 			best_total = r.total
 			best = typed
@@ -63,7 +63,7 @@ func _run() -> void:
 	var both := Tile.new(rs.chain.left_end, rs.chain.right_end)
 	rs.hand[0] = both
 	screen._refresh()
-	for v in screen.hand_box.get_children():
+	for v in screen.hand_layer.get_children():
 		if v.tile == both:
 			screen._on_tile_clicked(v, MOUSE_BUTTON_LEFT)
 	await _shot("elegir_extremo")
@@ -86,14 +86,39 @@ func _run() -> void:
 	main._show_shop()
 	await _wait(0.4)
 	await _shot("tienda")
-	var shop_screen: ShopScreen = main._screen
+	var shop_screen = main._screen
 	shop_screen._on_buy(0)
 	await _wait(0.4)
 	await _shot("tienda_compra")
 
-	main._show_round()
+	var sobre_choices: Array[Dictionary] = shop_screen.shop.open_sobre("fichas")
+	shop_screen._open_pack("fichas", sobre_choices)
+	await _wait(1.0)
+	await _shot("sobre")
+	shop_screen._close_overlay()
+	shop_screen._show_collection()
 	await _wait(0.4)
-	await _shot("ronda_con_amuleto")
+	await _shot("coleccion")
+	shop_screen._close_overlay()
+
+	# Ronda contra un Capo, con amuletos y estampitas
+	main.run.rival = RunState.CAPO_INDEX
+	for id in ["domino_de_oro", "eco", "el_contador"]:
+		main.run.amuletos.append(Catalog.create_amuleto(id))
+	main.run.consumables.assign(["oro", "suma"])
+	main._show_round()
+	await _wait(0.8)
+	await _shot("capo_intro")
+	await _wait(3.0)
+	await _shot("ronda_capo")
+	var s2 = main._screen
+	s2._show_plays()
+	await _wait(0.3)
+	await _shot("jugadas")
+	main._show_options()
+	await _wait(0.3)
+	await _shot("opciones")
+	main._close_overlay()
 
 	main.run.fail()
 	main._show_end()

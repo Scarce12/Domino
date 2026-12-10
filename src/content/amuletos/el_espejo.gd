@@ -1,12 +1,13 @@
 extends Amuleto
-## ×3 Mult si la jugada es Capicúa o Capicúa Real.
+## Si la jugada es Capicúa (o Real), x3 Mult.
 
 
 func _init() -> void:
 	id = "el_espejo"
 	display_name = "El Espejo"
-	description = "Si la jugada es Capicúa (o Real), ×3 Mult."
-	price = 6
+	description = "Si la jugada es Capicúa (o Real), x3 Mult."
+	price = 8
+	rarity = 2
 
 
 func on_play_scored(result: PlayResult, ctx: Dictionary) -> void:

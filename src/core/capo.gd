@@ -1,0 +1,38 @@
+class_name Capo
+extends RefCounted
+## Clase base de los Capos: el tercer rival de cada mesa, con una regla que rompe tu estrategia.
+## Cada Capo concreto vive en src/content/capos/.
+
+var id: String = ""
+var display_name: String = ""
+var description: String = ""
+
+
+## Al empezar la ronda (turnos, mano, fichas por turno...).
+func modify_round(_rs: RoundState) -> void:
+	pass
+
+
+## Las fichas "anuladas" se colocan pero no suman nada ni activan efectos.
+func is_debuffed(_tile: Tile) -> bool:
+	return false
+
+
+## Lados donde se permite jugar.
+func allowed_sides() -> Array[int]:
+	return [Chain.Side.LEFT, Chain.Side.RIGHT]
+
+
+## Devuelve "" si la jugada está permitida, o el motivo si no.
+func validate(_placements: Array[Placement], _jugada: int, _rs: RoundState) -> String:
+	return ""
+
+
+## Modifica la base de la jugada (después de Fichas y Mult base).
+func modify_base(_result: PlayResult) -> void:
+	pass
+
+
+## Después de una jugada confirmada.
+func on_played(_result: PlayResult, _rs: RoundState) -> void:
+	pass

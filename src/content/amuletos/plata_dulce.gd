@@ -7,6 +7,7 @@ func _init() -> void:
 	display_name = "Plata Dulce"
 	description = "+$1 por cada doble jugado."
 	price = 5
+	rarity = 0
 
 
 func on_tile_scored(result: PlayResult, tile: Tile, _ctx: Dictionary) -> void:

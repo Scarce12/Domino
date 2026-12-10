@@ -1,16 +1,21 @@
 class_name RoundScreen
 extends Control
-## Pantalla de una ronda: elegir fichas, ver la jugada, jugar con puntaje animado, descartar.
+## Pantalla de una ronda: pizarra con el rival y el cálculo a la izquierda, amuletos arriba,
+## la mesa de paño al centro y la mano sobre un atril de madera.
 ##
 ## Controles:
 ##   Clic izquierdo en una ficha: elegirla para jugar (otra vez: quitarla, junto con las siguientes)
-##   Clic derecho: marcarla para descartar
-##   Enter/Espacio: jugar · Retroceso: quitar la última · A/D o ◀/▶: elegir extremo · Esc: limpiar
+##   Clic derecho: marcarla (para descartar o para usar una estampita)
+##   Enter/Espacio: jugar - Retroceso: quitar la última - A/D o </>: elegir extremo - Esc: limpiar
 
 signal round_finished(won: bool)
 
-const RIGHT_X := 164.0
-const RIGHT_W := 470.0
+const LEFT_W := 150.0
+const RIGHT_X := 158.0
+const RIGHT_W := 478.0
+const TABLE_Y := 56.0
+const TABLE_H := 160.0
+const HAND_Y := 238.0
 
 var run: RunState
 var rs: RoundState
@@ -20,17 +25,24 @@ var pending: Tile = null
 var busy := false
 
 var _preview: PlayResult
+var _intro_done := false
 var chain_view: ChainView
-var hand_box: HBoxContainer
-var amuleto_bar: AmuletoBar
+var hand_layer: Control
+var card_bar: CardBar
 var fx_layer: Control
+var pozo_view: Control
 var lbl_mesa: Label
 var lbl_rival: Label
+var lbl_rule: Label
+var portrait: TextureRect
 var lbl_target: Label
 var lbl_score: Label
+var score_bar: ProgressBar
 var lbl_jugada: Label
 var lbl_chips: Label
 var lbl_mult: Label
+var chips_box: Control
+var mult_box: Control
 var lbl_turns: Label
 var lbl_discards: Label
 var lbl_money: Label
@@ -40,6 +52,8 @@ var btn_play: Button
 var btn_discard: Button
 var btn_undo: Button
 var btn_pass: Button
+var _hand_views: Dictionary = {}  # Tile -> TileView
+var _known_hand: Array = []
 
 
 func setup(p_run: RunState) -> RoundScreen:
@@ -48,188 +62,317 @@ func setup(p_run: RunState) -> RoundScreen:
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rs = run.start_round()
 	_build()
 	_refresh()
-	_msg("Clic: elegir ficha para jugar · Clic derecho: marcar para descartar")
+	_deal_in()
+	if rs.capo:
+		_capo_intro()
+	else:
+		_msg("Clic: elegir ficha - Clic derecho: marcar para descartar")
 
 
 # ---------------------------------------------------------------- construcción
 
 func _build() -> void:
-	var side := UI.panel(UI.PANEL, 8)
-	side.position = Vector2(6, 6)
-	side.size = Vector2(150, 348)
-	add_child(side)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
-	side.add_child(v)
+	_build_board()
+	card_bar = CardBar.new().setup(run, RIGHT_W)
+	card_bar.position = Vector2(RIGHT_X, 4)
+	card_bar.consumable_pressed.connect(_on_consumable)
+	add_child(card_bar)
 
-	lbl_mesa = UI.label("", 8, UI.MUTED)
-	v.add_child(lbl_mesa)
-	lbl_rival = UI.label("", 12, UI.ACCENT)
-	v.add_child(lbl_rival)
-	v.add_child(UI.label("Objetivo", 8, UI.MUTED))
-	lbl_target = UI.label("", 16, UI.TEXT)
-	v.add_child(lbl_target)
-	v.add_child(HSeparator.new())
-	v.add_child(UI.label("Puntaje de la ronda", 8, UI.MUTED))
-	lbl_score = UI.label("", 16, UI.TEXT)
-	v.add_child(lbl_score)
-	v.add_child(HSeparator.new())
-	lbl_jugada = UI.label("", 12, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	v.add_child(lbl_jugada)
-
-	var calc := HBoxContainer.new()
-	calc.add_theme_constant_override("separation", 3)
-	calc.alignment = BoxContainer.ALIGNMENT_CENTER
-	var chips_panel := UI.panel(UI.CHIPS, 3)
-	chips_panel.custom_minimum_size = Vector2(58, 24)
-	lbl_chips = UI.label("0", 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	chips_panel.add_child(lbl_chips)
-	var mult_panel := UI.panel(UI.MULT, 3)
-	mult_panel.custom_minimum_size = Vector2(58, 24)
-	lbl_mult = UI.label("0", 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	mult_panel.add_child(lbl_mult)
-	calc.add_child(chips_panel)
-	calc.add_child(UI.label("×", 12, UI.MULT))
-	calc.add_child(mult_panel)
-	v.add_child(calc)
-	v.add_child(HSeparator.new())
-
-	var counters := HBoxContainer.new()
-	counters.add_theme_constant_override("separation", 4)
-	lbl_turns = _counter(counters, "Turnos", UI.CHIPS)
-	lbl_discards = _counter(counters, "Descartes", UI.MULT)
-	v.add_child(counters)
-	lbl_money = UI.label("", 14, UI.MONEY, HORIZONTAL_ALIGNMENT_CENTER)
-	v.add_child(lbl_money)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(spacer)
-	v.add_child(UI.label("Semilla: %s" % run.seed_text, 8, UI.MUTED))
-
-	amuleto_bar = AmuletoBar.new().setup(run)
-	amuleto_bar.position = Vector2(RIGHT_X + 12, 8)
-	add_child(amuleto_bar)
-
-	lbl_msg = UI.label("", 8, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	lbl_msg.position = Vector2(RIGHT_X, 50)
-	lbl_msg.size = Vector2(RIGHT_W, 12)
-	add_child(lbl_msg)
-
-	var table := Panel.new()
-	table.add_theme_stylebox_override("panel", UI.box(UI.FELT_DARK, 6))
-	table.position = Vector2(RIGHT_X, 66)
-	table.size = Vector2(RIGHT_W, 150)
+	var table := PanelContainer.new()
+	table.add_theme_stylebox_override("panel", PixelArt.frame_style(Pal.FELT, 6))
+	table.position = Vector2(RIGHT_X, TABLE_Y)
+	table.size = Vector2(RIGHT_W, TABLE_H)
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(table)
+	var felt := TextureRect.new()
+	felt.texture = PixelArt.felt_texture()
+	felt.stretch_mode = TextureRect.STRETCH_TILE
+	felt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	felt.position = Vector2(RIGHT_X + 5, TABLE_Y + 5)
+	felt.size = Vector2(RIGHT_W - 10, TABLE_H - 10)
+	felt.modulate = Color(1, 1, 1, 0.9)
+	add_child(felt)
+	# Luz de lámpara sobre el paño
+	var glow := TextureRect.new()
+	glow.texture = _glow_texture()
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.position = felt.position
+	glow.size = felt.size
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	add_child(glow)
+
 	chain_view = ChainView.new()
-	chain_view.position = table.position
-	chain_view.size = table.size
+	chain_view.position = Vector2(RIGHT_X + 6, TABLE_Y + 6)
+	chain_view.size = Vector2(RIGHT_W - 12, TABLE_H - 24)
 	chain_view.end_chosen.connect(_on_end_chosen)
 	add_child(chain_view)
 
-	lbl_pozo = UI.label("", 8, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	lbl_pozo.position = Vector2(RIGHT_X, 222)
-	lbl_pozo.size = Vector2(RIGHT_W - 4, 12)
-	add_child(lbl_pozo)
+	lbl_msg = UI.label("", UI.SMALL, Pal.CHALK, HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_msg.position = Vector2(RIGHT_X + 8, TABLE_Y + TABLE_H - 22)
+	lbl_msg.size = Vector2(RIGHT_W - 80, 14)
+	add_child(lbl_msg)
 
-	hand_box = HBoxContainer.new()
-	hand_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	hand_box.add_theme_constant_override("separation", 6)
-	hand_box.position = Vector2(RIGHT_X, 246)
-	hand_box.size = Vector2(RIGHT_W, 46)
-	add_child(hand_box)
+	# Pozo: pila de fichas boca abajo en la esquina de la mesa
+	pozo_view = Control.new()
+	pozo_view.position = Vector2(RIGHT_X + RIGHT_W - 40, TABLE_Y + TABLE_H - 54)
+	pozo_view.size = Vector2(30, 46)
+	pozo_view.mouse_filter = Control.MOUSE_FILTER_STOP
+	pozo_view.tooltip_text = "Pozo"
+	add_child(pozo_view)
+	for i in 3:
+		var back := TextureRect.new()
+		back.texture = PixelArt.tile_back(false)
+		back.position = Vector2(2 + i, -i * 2 + 4)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pozo_view.add_child(back)
+	lbl_pozo = UI.label("", UI.SMALL, Pal.CHALK, HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_pozo.add_theme_color_override("font_outline_color", Pal.INK)
+	lbl_pozo.add_theme_constant_override("outline_size", 3)
+	lbl_pozo.position = Vector2(-4, 16)
+	lbl_pozo.size = Vector2(36, 14)
+	pozo_view.add_child(lbl_pozo)
 
-	var hint := UI.label("Clic: jugar · Clic derecho: descartar · Enter: confirmar · Retroceso: deshacer",
-			8, UI.MUTED.darkened(0.2), HORIZONTAL_ALIGNMENT_CENTER)
-	hint.position = Vector2(RIGHT_X, 298)
-	hint.size = Vector2(RIGHT_W, 12)
-	add_child(hint)
+	# Atril de la mano
+	var rack := TextureRect.new()
+	rack.texture = PixelArt.rack_texture(int(RIGHT_W - 40))
+	rack.position = Vector2(RIGHT_X + 20, HAND_Y + 40)
+	rack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(rack)
+	hand_layer = Control.new()
+	hand_layer.position = Vector2(RIGHT_X, HAND_Y)
+	hand_layer.size = Vector2(RIGHT_W, 50)
+	hand_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hand_layer)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 8)
-	buttons.position = Vector2(RIGHT_X, 318)
-	buttons.size = Vector2(RIGHT_W, 26)
+	buttons.add_theme_constant_override("separation", 6)
+	buttons.position = Vector2(RIGHT_X, 322)
+	buttons.size = Vector2(RIGHT_W, 30)
 	add_child(buttons)
-	btn_undo = UI.button("Deshacer", UI.GRAY)
+	btn_undo = UI.button("Deshacer", Pal.GRAY_DARK)
 	btn_undo.pressed.connect(_undo)
-	btn_play = UI.button("Jugar", UI.CHIPS)
+	btn_play = UI.button("Jugar", Pal.CHIPS)
 	btn_play.pressed.connect(_play)
-	btn_discard = UI.button("Descartar", UI.MULT)
+	btn_discard = UI.button("Descartar", Pal.MULT)
 	btn_discard.pressed.connect(_discard)
-	btn_pass = UI.button("Pasar", UI.ORANGE)
+	btn_pass = UI.button("Pasar turno", Pal.ORANGE)
 	btn_pass.pressed.connect(_pass)
 	for b in [btn_undo, btn_play, btn_discard, btn_pass]:
-		b.custom_minimum_size = Vector2(80, 0)
+		b.custom_minimum_size = Vector2(96, 26)
 		buttons.add_child(b)
 
+	var hint := UI.label("Clic: jugar - Clic der.: marcar - Enter: confirmar - Esc: menú", UI.SMALL,
+			Color(Pal.CHALK, 0.4), HORIZONTAL_ALIGNMENT_CENTER)
+	hint.position = Vector2(RIGHT_X, 302)
+	hint.size = Vector2(RIGHT_W, 14)
+	add_child(hint)
+
 	fx_layer = Control.new()
-	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fx_layer)
 
 
+## Pizarra izquierda: rival, objetivo, puntaje, cálculo de la jugada, turnos, descartes y dinero.
+func _build_board() -> void:
+	var board := PanelContainer.new()
+	board.add_theme_stylebox_override("panel", PixelArt.frame_style(Pal.SLATE, 8))
+	board.position = Vector2(4, 4)
+	board.size = Vector2(LEFT_W, 352)
+	add_child(board)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 1)
+	board.add_child(v)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 4)
+	var pframe := PanelContainer.new()
+	pframe.add_theme_stylebox_override("panel", PixelArt.panel_style(Pal.SMOKE.darkened(0.3), Pal.INK, 0, 1))
+	portrait = TextureRect.new()
+	portrait.texture = PixelArt.icon(Icons.rival_icon_id(run))
+	portrait.custom_minimum_size = Vector2(24, 24)
+	pframe.add_child(portrait)
+	head.add_child(pframe)
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", -2)
+	lbl_mesa = UI.label("", UI.SMALL, Pal.CHALK_DIM)
+	names.add_child(lbl_mesa)
+	lbl_rival = UI.label("", UI.SMALL, Pal.NEON_PINK if run.is_capo_round() else Pal.GOLD_LIGHT)
+	names.add_child(lbl_rival)
+	head.add_child(names)
+	v.add_child(head)
+
+	lbl_rule = UI.label("", UI.SMALL, Pal.MULT_LIGHT)
+	lbl_rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_rule.custom_minimum_size = Vector2(LEFT_W - 18, 0)
+	v.add_child(lbl_rule)
+
+	v.add_child(HSeparator.new())
+	var target_row := HBoxContainer.new()
+	target_row.add_child(UI.label("Objetivo", UI.SMALL, Pal.CHALK_DIM))
+	lbl_target = UI.label("", UI.SMALL, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
+	lbl_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	target_row.add_child(lbl_target)
+	v.add_child(target_row)
+	lbl_score = UI.label("0", UI.BIG, Pal.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(lbl_score)
+	score_bar = ProgressBar.new()
+	score_bar.show_percentage = false
+	score_bar.custom_minimum_size = Vector2(0, 5)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Pal.INK
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Pal.GOLD
+	score_bar.add_theme_stylebox_override("background", bg)
+	score_bar.add_theme_stylebox_override("fill", fill)
+	v.add_child(score_bar)
+
+	v.add_child(HSeparator.new())
+	lbl_jugada = UI.label("", UI.SMALL, Pal.CHALK, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(lbl_jugada)
+	var calc := HBoxContainer.new()
+	calc.add_theme_constant_override("separation", 2)
+	calc.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips_box = UI.panel(Pal.CHIPS, 2, Pal.INK, 2)
+	chips_box.custom_minimum_size = Vector2(58, 0)
+	lbl_chips = UI.label("0", UI.BIG, Pal.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	chips_box.add_child(lbl_chips)
+	mult_box = UI.panel(Pal.MULT, 2, Pal.INK, 2)
+	mult_box.custom_minimum_size = Vector2(58, 0)
+	lbl_mult = UI.label("0", UI.BIG, Pal.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	mult_box.add_child(lbl_mult)
+	calc.add_child(chips_box)
+	calc.add_child(UI.label("x", UI.SMALL, Pal.MULT_LIGHT))
+	calc.add_child(mult_box)
+	v.add_child(calc)
+
+	v.add_child(HSeparator.new())
+	var counters := HBoxContainer.new()
+	counters.add_theme_constant_override("separation", 3)
+	lbl_turns = _counter(counters, "Turnos", Pal.CHIPS_LIGHT)
+	lbl_discards = _counter(counters, "Descartes", Pal.MULT_LIGHT)
+	v.add_child(counters)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(spacer)
+	var btn_plays := UI.button("Ver jugadas", Pal.GRAY_DARK)
+	btn_plays.pressed.connect(_show_plays)
+	v.add_child(btn_plays)
+	lbl_money = UI.label("", UI.BIG, Pal.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(lbl_money)
+	v.add_child(UI.label("Semilla %s" % run.seed_text, UI.SMALL, Color(Pal.CHALK, 0.3), HORIZONTAL_ALIGNMENT_CENTER))
+
+
+func _show_plays() -> void:
+	if busy:
+		return
+	var o := UI.jugadas_overlay(run.levels, func(): pass)
+	o.tree_exited.connect(func(): busy = false)
+	busy = true
+	add_child(o)
+
+
 func _counter(parent: Container, title: String, color: Color) -> Label:
-	var p := UI.panel(UI.PANEL_LIGHT, 3)
+	var p := UI.panel(Pal.SLATE_LIGHT, 2, Pal.INK, 1)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	v.add_child(UI.label(title, 8, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-	var l := UI.label("", 14, color.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_theme_constant_override("separation", -4)
+	v.add_child(UI.label(title, UI.SMALL, Pal.CHALK_DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	var l := UI.label("", UI.BIG, color, HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(l)
 	p.add_child(v)
 	parent.add_child(p)
 	return l
 
 
-# ---------------------------------------------------------------- estado → pantalla
+static func _glow_texture() -> Texture2D:
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.2)
+	g.fill_to = Vector2(1.1, 1.0)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1.0, 0.85, 0.5, 0.16))
+	grad.set_color(1, Color(0, 0, 0, 0.35))
+	g.gradient = grad
+	g.width = 120
+	g.height = 40
+	return g
+
+
+# ---------------------------------------------------------------- estado - pantalla
 
 func _refresh() -> void:
-	var info := run.rival_info()
-	lbl_mesa.text = "Mesa %d / %d" % [run.mesa, RunState.MESAS]
-	lbl_rival.text = info["name"]
+	lbl_mesa.text = "Mesa %d/%d" % [run.mesa, RunState.MESAS]
+	lbl_rival.text = run.rival_name()
+	lbl_rule.text = rs.capo.description if rs.capo else ""
+	lbl_rule.visible = rs.capo != null
 	lbl_target.text = UI.format_number(rs.target)
 	lbl_score.text = UI.format_number(rs.score)
+	score_bar.max_value = rs.target
+	score_bar.value = mini(rs.score, rs.target)
 	lbl_turns.text = str(rs.turns_left)
 	lbl_discards.text = str(rs.discards_left)
-	lbl_money.text = UI.money_text(run.money)
-	lbl_pozo.text = "Pozo: %d fichas" % rs.pozo.size()
+	lbl_money.text = UI.money_text(run.money + rs.money_earned)
+	lbl_pozo.text = str(rs.pozo.size())
 
 	_preview = null
 	if staged.is_empty():
 		lbl_jugada.text = "Elegí fichas"
+		lbl_jugada.add_theme_color_override("font_color", Pal.CHALK_DIM)
 		lbl_chips.text = "0"
 		lbl_mult.text = "0"
 		chain_view.show_chain(rs.chain)
 	else:
 		_preview = rs.preview(staged)
-		var j := _preview.jugada
-		var level: int = run.levels.get(j, 1)
-		var base: Array = Scoring.BASE[j]
-		lbl_jugada.text = Scoring.NAMES[j] + ("  nv.%d" % level if level > 1 else "")
-		lbl_chips.text = str(base[0] + base[2] * (level - 1))
-		lbl_mult.text = str(base[1] + base[3] * (level - 1))
-		chain_view.show_chain(_preview.chain_after, staged.map(func(p): return p.tile))
+		if _preview.valid:
+			var j := _preview.jugada
+			var level: int = run.levels.get(j, 1)
+			var base := Scoring.base_values(j, level)
+			lbl_jugada.text = Scoring.NAMES[j] + (" nv.%d" % level if level > 1 else "")
+			lbl_jugada.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
+			lbl_chips.text = str(base.x)
+			lbl_mult.text = str(base.y)
+			chain_view.show_chain(_preview.chain_after, staged.map(func(p): return p.tile))
+		else:
+			lbl_jugada.text = "Jugada inválida"
+			lbl_jugada.add_theme_color_override("font_color", Pal.MULT_LIGHT)
+			chain_view.show_chain(rs.chain)
+			_msg(_preview.error, true)
 
 	_refresh_hand()
-	btn_play.disabled = busy or staged.is_empty()
+	btn_play.disabled = busy or staged.is_empty() or (_preview != null and not _preview.valid)
 	btn_undo.disabled = busy or (staged.is_empty() and pending == null)
-	btn_discard.text = "Descartar (%d)" % rs.discards_left
+	btn_discard.text = "Descartar %d" % rs.discards_left
 	btn_discard.disabled = busy or marked.is_empty() or rs.discards_left <= 0
 	btn_pass.visible = not busy and staged.is_empty() and not rs.has_legal_play()
+	btn_undo.visible = not btn_pass.visible
+
+
+func _sorted_hand() -> Array:
+	var sorted := rs.hand.duplicate()
+	sorted.sort_custom(func(x: Tile, y: Tile): return x.a < y.a or (x.a == y.a and x.b < y.b))
+	return sorted
 
 
 func _refresh_hand() -> void:
-	for c in hand_box.get_children():
+	for c in hand_layer.get_children():
 		c.queue_free()
-	var sorted := rs.hand.duplicate()
-	sorted.sort_custom(func(x: Tile, y: Tile): return x.a < y.a or (x.a == y.a and x.b < y.b))
+	_hand_views.clear()
+	var sorted := _sorted_hand()
+	var chain := _current_chain()
+	var sides := rs.allowed_sides()
+	var gap := 6.0
+	var total_w := sorted.size() * TileView.SHORT + maxf(0, sorted.size() - 1) * gap
+	var x := roundf((RIGHT_W - total_w) / 2.0)
 	for t in sorted:
 		var view := TileView.new().setup(t, false, -1, not busy)
+		view.position = Vector2(x, 0)
+		view.bob = true
 		var idx := _staged_index(t)
 		if idx >= 0:
 			view.state = TileView.State.STAGED
@@ -238,15 +381,78 @@ func _refresh_hand() -> void:
 			view.state = TileView.State.STAGED
 		elif marked.has(t):
 			view.state = TileView.State.MARKED
+		if idx < 0 and t != pending and not busy:
+			var fits := chain.is_empty()
+			for s in sides:
+				fits = fits or chain.can_place(t, s)
+			view.playable = fits and staged.size() < rs.max_tiles
+		if rs.capo and rs.capo.is_debuffed(t):
+			view.set_debuffed(true)
 		view.clicked.connect(_on_tile_clicked)
-		hand_box.add_child(view)
+		hand_layer.add_child(view)
+		_hand_views[t] = view
+		x += TileView.SHORT + gap
+
+
+## Las fichas nuevas de la mano llegan volando desde el pozo.
+func _deal_in() -> void:
+	var from := pozo_view.get_global_rect().get_center() - Vector2(TileView.SHORT, TileView.LONG) / 2.0
+	var i := 0
+	for t in _sorted_hand():
+		if _known_hand.has(t):
+			continue
+		var view: TileView = _hand_views.get(t)
+		if view:
+			view.fly_from(from, 0.28, i * 0.05)
+			get_tree().create_timer(Settings.t(i * 0.05 + 0.2)).timeout.connect(func(): Sfx.play("deal", 1.0 + i * 0.03, -4.0))
+			i += 1
+	_known_hand = rs.hand.duplicate()
 
 
 func _msg(text: String, warn: bool = false) -> void:
 	lbl_msg.text = text
-	lbl_msg.add_theme_color_override("font_color", UI.MULT.lightened(0.3) if warn else UI.MUTED)
+	lbl_msg.add_theme_color_override("font_color", Pal.MULT_LIGHT if warn else Color(Pal.CHALK, 0.75))
 	if warn:
 		UI.pop(lbl_msg, 1.1)
+
+
+## Presentación del Capo: cartel con su retrato y su regla.
+func _capo_intro() -> void:
+	busy = true
+	Sfx.play("capo")
+	var banner := UI.panel(Pal.CHARCOAL, 10, Pal.NEON_PINK, 3)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var pic := TextureRect.new()
+	pic.texture = PixelArt.icon(rs.capo.id)
+	pic.custom_minimum_size = Vector2(48, 48)
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	h.add_child(pic)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.add_child(UI.label("SE SIENTA EL CAPO", UI.SMALL, Pal.CHALK_DIM))
+	v.add_child(UI.label(rs.capo.display_name, UI.BIG, Pal.NEON_PINK))
+	var rule := UI.label(rs.capo.description, UI.SMALL, Pal.CHALK)
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rule.custom_minimum_size = Vector2(220, 0)
+	v.add_child(rule)
+	h.add_child(v)
+	banner.add_child(h)
+	fx_layer.add_child(banner)
+	banner.reset_size()
+	banner.position = Vector2(RIGHT_X + (RIGHT_W - banner.size.x) / 2.0, TABLE_Y + 30).round()
+	banner.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(banner, "modulate:a", 1.0, Settings.t(0.2))
+	tw.tween_interval(Settings.t(2.0))
+	tw.tween_property(banner, "modulate:a", 0.0, Settings.t(0.3))
+	tw.tween_callback(banner.queue_free)
+	UI.pop(banner, 1.2, 0.3)
+	Fx.shake(2.0, 0.3)
+	await tw.finished
+	busy = false
+	_refresh()
+	_msg("Regla del Capo: %s" % rs.capo.description)
 
 
 # ---------------------------------------------------------------- interacción
@@ -273,11 +479,14 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 			return
 		if marked.has(t):
 			marked.erase(t)
+			Sfx.play("unpick", 0.8)
 		elif marked.size() >= RoundState.MAX_DISCARD:
-			_msg("Podés descartar hasta %d fichas a la vez." % RoundState.MAX_DISCARD, true)
+			_msg("Podés marcar hasta %d fichas a la vez." % RoundState.MAX_DISCARD, true)
+			Sfx.play("error")
 			return
 		else:
 			marked.append(t)
+			Sfx.play("pick", 0.8)
 		_cancel_pending()
 		_refresh()
 		return
@@ -288,6 +497,7 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 	if idx >= 0:
 		staged.resize(idx)
 		_cancel_pending()
+		Sfx.play("unpick")
 		_refresh()
 		return
 	if t == pending:
@@ -295,24 +505,31 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 		_refresh()
 		return
 	marked.erase(t)
-	if staged.size() >= Scoring.MAX_TILES_PER_PLAY:
-		_msg("Máximo %d fichas por turno." % Scoring.MAX_TILES_PER_PLAY, true)
+	if staged.size() >= rs.max_tiles:
+		_msg("Máximo %d fichas por turno." % rs.max_tiles, true)
+		Sfx.play("error")
 		return
 	var chain := _current_chain()
+	var sides := rs.allowed_sides()
 	if chain.is_empty():
-		_stage(t, Chain.Side.RIGHT)
+		_stage(t, sides[sides.size() - 1])
 		return
-	var fits_left := chain.can_place(t, Chain.Side.LEFT)
-	var fits_right := chain.can_place(t, Chain.Side.RIGHT)
+	var fits_left := sides.has(Chain.Side.LEFT) and chain.can_place(t, Chain.Side.LEFT)
+	var fits_right := sides.has(Chain.Side.RIGHT) and chain.can_place(t, Chain.Side.RIGHT)
 	if not fits_left and not fits_right:
-		_msg("%s no encaja: los extremos son %d y %d." % [t, chain.left_end, chain.right_end], true)
-		_shake(view)
+		if chain.fits_anywhere(t):
+			_msg("%s: solo se puede jugar a la derecha." % rs.capo.display_name, true)
+		else:
+			_msg("[%d|%d] no encaja: los extremos son %d y %d." % [t.a, t.b, chain.left_end, chain.right_end], true)
+		Sfx.play("error")
+		view.shake()
 		return
 	if fits_left and fits_right and chain.left_end != chain.right_end:
 		pending = t
+		Sfx.play("pick", 1.2)
 		_refresh()
 		chain_view.show_end_choice(true)
-		_msg("¿En qué extremo? Usá ◀ / ▶ o las teclas A / D.")
+		_msg("¿En qué extremo? Usá < / > o las teclas A / D.")
 		return
 	_stage(t, Chain.Side.LEFT if fits_left and not fits_right else Chain.Side.RIGHT)
 
@@ -320,10 +537,14 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 func _stage(t: Tile, side: int) -> void:
 	staged.append(Placement.new(t, side))
 	_cancel_pending()
+	Sfx.play("pick", 1.0 + staged.size() * 0.08)
 	_refresh()
-	_msg("Enter para jugar · Seguí eligiendo (máx. %d) · Clic en una ficha elegida para quitarla" %
-			Scoring.MAX_TILES_PER_PLAY)
-	UI.pop(lbl_jugada, 1.15)
+	if _preview and _preview.valid:
+		_msg("Enter para jugar - podés sumar hasta %d fichas" % rs.max_tiles)
+		UI.pop(lbl_jugada, 1.15)
+		var v := chain_view.view_for(t)
+		if v:
+			Sfx.play("clack", 1.2, -6.0)
 
 
 func _cancel_pending() -> void:
@@ -343,6 +564,7 @@ func _undo() -> void:
 		_cancel_pending()
 	elif not staged.is_empty():
 		staged.pop_back()
+		Sfx.play("unpick")
 	_refresh()
 
 
@@ -359,6 +581,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_D, KEY_RIGHT:
 			_on_end_chosen(Chain.Side.RIGHT)
 		KEY_ESCAPE:
+			if staged.is_empty() and marked.is_empty() and pending == null:
+				return  # deja pasar el Esc para abrir el menú de pausa
 			staged.clear()
 			marked.clear()
 			_cancel_pending()
@@ -368,30 +592,53 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _shake(view: Control) -> void:
-	var x := view.position.x
-	var tw := view.create_tween()
-	for dx in [3, -3, 2, -2, 0]:
-		tw.tween_property(view, "position:x", x + dx, 0.03)
-
-
 func _discard() -> void:
 	if busy or marked.is_empty():
 		return
 	var n := marked.size()
 	if rs.discard(marked.duplicate()):
 		marked.clear()
+		_cancel_pending()
+		staged.clear()
+		Sfx.play("shuffle")
 		_refresh()
-		_msg("Descartaste %d ficha%s." % [n, "" if n == 1 else "s"])
+		_deal_in()
+		_msg("Devolviste %d ficha%s al fondo del pozo." % [n, "" if n == 1 else "s"])
 
 
 func _pass() -> void:
 	if busy:
 		return
 	rs.pass_turn()
+	Sfx.play("debuff")
 	_msg("Pasaste el turno.", true)
 	_refresh()
 	_check_end()
+
+
+## Usar una estampita sobre las fichas marcadas.
+func _on_consumable(index: int, button: int) -> void:
+	if busy or button != MOUSE_BUTTON_LEFT:
+		return
+	var targets: Array[Tile] = marked.duplicate()
+	var id: String = run.consumables[index]
+	var err := run.use_consumable(index, targets)
+	if err != "":
+		_msg(err, true)
+		Sfx.play("error")
+		return
+	Sfx.play("estampita")
+	for t in targets:
+		var view: TileView = _hand_views.get(t)
+		if view:
+			Fx.burst(fx_layer, view.get_global_rect().get_center(), Pal.GOLD_LIGHT, 16)
+	marked.assign(marked.filter(func(t): return rs.hand.has(t)))
+	staged.clear()
+	_cancel_pending()
+	card_bar.refresh()
+	_refresh()
+	_deal_in()
+	_msg("Usaste %s." % Estampitas.display_name(id))
 
 
 # ---------------------------------------------------------------- jugar y animar
@@ -400,94 +647,172 @@ func _play() -> void:
 	if busy or staged.is_empty():
 		return
 	var placements := staged.duplicate()
+	var hand_positions := {}
+	for p in placements:
+		var hv: TileView = _hand_views.get(p.tile)
+		if hv:
+			hand_positions[p.tile] = hv.global_position
+	var score_before := rs.score
 	var result := run.play(placements)
 	if not result.valid:
 		_msg(result.error, true)
+		Sfx.play("error")
 		return
 	staged.clear()
 	marked.assign(marked.filter(func(t): return rs.hand.has(t)))
 	_cancel_pending()
 	busy = true
 	_refresh()
-	await _animate(result, placements)
+	# Las fichas viajan de la mano a la mesa
+	for i in placements.size():
+		var v := chain_view.view_for(placements[i].tile)
+		if v and hand_positions.has(placements[i].tile):
+			var from: Vector2 = hand_positions[placements[i].tile]
+			if v.horizontal:
+				from += Vector2(-10, 10)
+			v.fly_from(from, 0.22, i * 0.07)
+			get_tree().create_timer(Settings.t(0.2 + i * 0.07)).timeout.connect(func():
+				Sfx.play("clack", 1.0 - i * 0.04)
+				Fx.burst(fx_layer, v.get_global_rect().get_center(), Pal.IVORY, 6, 40))
+	await _wait(0.3 + placements.size() * 0.07)
+	await _animate(result, placements, score_before)
 	busy = false
 	_refresh()
+	_deal_in()
 	_check_end()
 
 
-func _animate(result: PlayResult, placements: Array[Placement]) -> void:
-	var old_score := rs.score - result.total
-	lbl_score.text = UI.format_number(old_score)
+func _step_position(step: Dictionary, result: PlayResult, placements: Array[Placement], i: int) -> Vector2:
+	var tile_idx: int = step["tile"]
+	var card_pos := card_bar.flash(step["source"])
+	if tile_idx >= 0 and tile_idx < placements.size():
+		var view := chain_view.view_for(placements[tile_idx].tile)
+		if view:
+			if step["kind"] != "debuff":
+				view.blink()
+			return view.get_global_rect().get_center() + Vector2(0, -22)
+	if step["source"] == Scoring.NAMES[result.jugada] and i < 2:
+		return (chips_box if step["kind"] == "chips" else mult_box).get_global_rect().get_center() + Vector2(0, -18)
+	if card_pos != Vector2.ZERO:
+		return card_pos + Vector2(0, 26)
+	return lbl_jugada.get_global_rect().get_center() + Vector2(0, -12)
+
+
+func _animate(result: PlayResult, placements: Array[Placement], score_before: int) -> void:
+	lbl_score.text = UI.format_number(score_before)
 	var level: int = run.levels.get(result.jugada, 1)
-	lbl_jugada.text = Scoring.NAMES[result.jugada] + ("  nv.%d" % level if level > 1 else "")
+	lbl_jugada.text = Scoring.NAMES[result.jugada] + (" nv.%d" % level if level > 1 else "")
+	lbl_jugada.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 	UI.pop(lbl_jugada, 1.3)
 	lbl_chips.text = "0"
 	lbl_mult.text = "0"
-	await _wait(0.25)
+	await _wait(0.2)
 
-	var delay := 0.3
+	var delay := 0.32
+	var pitch := 1.0
 	for i in result.steps.size():
 		var step: Dictionary = result.steps[i]
-		var tile_idx: int = step["tile"]
-		var pos: Vector2
-		if tile_idx >= 0:
-			var view := chain_view.view_for(placements[tile_idx].tile)
-			if view:
-				view.blink()
-				pos = view.get_global_transform() * Vector2(view.size.x / 2.0, -6)
-		elif step["source"] == Scoring.NAMES[result.jugada] and i < 2:
-			pos = (lbl_chips if step["kind"] == "chips" else lbl_mult).get_global_rect().get_center() \
-					+ Vector2(0, -16)
-		else:
-			amuleto_bar.flash(step["source"])
-			pos = amuleto_bar.get_global_rect().get_center() + Vector2(0, 22)
-
+		var pos := _step_position(step, result, placements, i)
 		match step["kind"]:
 			"chips":
 				lbl_chips.text = UI.format_number(int(step["chips"]))
-				UI.pop(lbl_chips)
-				UI.float_text(fx_layer, "+%d" % int(step["amount"]), pos, UI.CHIPS.lightened(0.4))
+				UI.pop(chips_box, 1.15)
+				Fx.float_text(fx_layer, "+%d" % int(step["amount"]), pos, Pal.CHIPS_LIGHT)
+				Sfx.play("chips", pitch)
 			"mult":
-				lbl_mult.text = _fmt_mult(step["mult"])
-				UI.pop(lbl_mult)
-				UI.float_text(fx_layer, "+%s Mult" % _fmt_mult(step["amount"]), pos, UI.MULT.lightened(0.3))
+				lbl_mult.text = UI.fmt_mult(step["mult"])
+				UI.pop(mult_box, 1.15)
+				Fx.float_text(fx_layer, "+%s Mult" % UI.fmt_mult(step["amount"]), pos, Pal.MULT_LIGHT)
+				Sfx.play("mult", pitch)
 			"xmult":
-				lbl_mult.text = _fmt_mult(step["mult"])
-				UI.pop(lbl_mult, 1.5)
-				UI.float_text(fx_layer, "×%s Mult" % _fmt_mult(step["amount"]), pos, UI.MULT.lightened(0.3), 12)
+				lbl_mult.text = UI.fmt_mult(step["mult"])
+				UI.pop(mult_box, 1.4, 0.3)
+				Fx.float_text(fx_layer, "x%s Mult" % UI.fmt_mult(step["amount"]), pos, Pal.MULT_LIGHT, UI.BIG)
+				Fx.burst(fx_layer, mult_box.get_global_rect().get_center(), Pal.MULT_LIGHT, 14)
+				Fx.shake(2.0, 0.15)
+				Sfx.play("xmult", 0.9 + (pitch - 1.0) * 0.5)
 			"money":
-				UI.float_text(fx_layer, "+$%d" % int(step["amount"]), pos, UI.MONEY)
+				Fx.float_text(fx_layer, "+$%d" % int(step["amount"]), pos, Pal.GOLD)
+				Fx.burst(fx_layer, pos, Pal.GOLD, 8, 50)
+				Sfx.play("money", pitch)
+			"retrigger":
+				Fx.float_text(fx_layer, "¡Otra vez!", pos, Pal.ORANGE)
+				Sfx.play("pick", pitch * 1.3)
+			"debuff":
+				Fx.float_text(fx_layer, "Anulada", pos, Pal.GRAY_LIGHT)
+				var tile_idx: int = step["tile"]
+				if tile_idx >= 0 and tile_idx < placements.size():
+					var view := chain_view.view_for(placements[tile_idx].tile)
+					if view:
+						view.set_debuffed(true)
+						view.shake()
+				Sfx.play("debuff")
 		await _wait(delay)
-		delay = maxf(0.12, delay * 0.88)
+		delay = maxf(0.11, delay * 0.9)
+		pitch = minf(pitch * 1.045, 2.2)
 
-	var center := chain_view.get_global_rect().get_center() + Vector2(0, -50)
-	UI.float_text(fx_layer, UI.format_number(result.total), center, UI.ACCENT, 20)
+	# Total de la jugada
+	var center := chain_view.get_global_rect().get_center() + Vector2(0, -38)
+	var crossed := score_before < rs.target and rs.score >= rs.target
+	Fx.float_text(fx_layer, UI.format_number(result.total), center, Pal.GOLD_LIGHT, UI.BIG, 24)
+	Sfx.play("total", 1.0)
 	var tw := create_tween()
-	tw.tween_method(func(v: float): lbl_score.text = UI.format_number(int(v)),
-			float(old_score), float(rs.score), 0.5)
+	tw.tween_method(func(v: float):
+		lbl_score.text = UI.format_number(int(v))
+		score_bar.value = minf(v, rs.target), float(score_before), float(rs.score), Settings.t(0.55)) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	await tw.finished
 	UI.pop(lbl_score, 1.3)
+	if crossed:
+		await _boom()
 	await _wait(0.35)
 
 
-func _fmt_mult(value: float) -> String:
-	if is_equal_approx(value, roundf(value)):
-		return UI.format_number(int(roundf(value)))
-	return "%.1f" % value
+## El momento en que una jugada supera el objetivo.
+func _boom() -> void:
+	Sfx.play("boom")
+	Fx.shake(6.0, 0.45)
+	var center := chain_view.get_global_rect().get_center()
+	for c in [Pal.GOLD, Pal.GOLD_LIGHT, Pal.MULT_LIGHT, Pal.NEON_PINK]:
+		Fx.burst(fx_layer, center + Vector2(randf_range(-60, 60), randf_range(-20, 20)), c, 24, 140)
+	var flash := ColorRect.new()
+	flash.color = Color(1, 0.95, 0.8, 0.5)
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(flash)
+	create_tween().tween_property(flash, "color:a", 0.0, Settings.t(0.35)).finished.connect(flash.queue_free)
+	var l := UI.label("¡BOOM!", UI.BIG, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_color_override("font_outline_color", Pal.MULT_DARK)
+	l.add_theme_constant_override("outline_size", 6)
+	fx_layer.add_child(l)
+	l.reset_size()
+	l.pivot_offset = l.size / 2.0
+	l.position = (center - l.size / 2.0).round()
+	l.scale = Vector2(4, 4)
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector2(2, 2), Settings.t(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(Settings.t(0.6))
+	tw.tween_property(l, "modulate:a", 0.0, Settings.t(0.3))
+	tw.tween_callback(l.queue_free)
+	await _wait(0.9)
 
 
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(Settings.t(seconds)).timeout
 
 
 func _check_end() -> void:
 	if rs.is_won():
 		busy = true
-		_msg("¡Llegaste al objetivo!")
-		await _wait(0.5)
+		_refresh()
+		_msg("¡Le ganaste a %s!" % run.rival_name())
+		Sfx.play("win")
+		await _wait(0.6)
 		round_finished.emit(true)
 	elif rs.is_lost():
 		busy = true
+		_refresh()
 		_msg("Te quedaste sin turnos.", true)
-		await _wait(0.8)
+		Sfx.play("lose")
+		await _wait(1.2)
 		round_finished.emit(false)

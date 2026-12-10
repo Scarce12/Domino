@@ -19,22 +19,43 @@ Esta separación permite:
 project.godot
 src/
   core/              Reglas puras (sin nodos)
-    tile.gd          Ficha: dos mitades, mejora
+    tile.gd          Ficha: dos mitades, mejora (oro, cristal, fuego, piedra)
     pozo.gd          Bolsa de fichas con RNG con semilla
     chain.gd         La cadena en la mesa y sus extremos
-    play_result.gd   Resultado de evaluar un turno (+ desglose)
+    placement.gd     Una ficha + el extremo donde se juega
+    moves.gd         Genera todas las jugadas legales (para el bot y las ayudas)
+    play_result.gd   Resultado de evaluar un turno (+ desglose paso a paso)
     scoring.gd       Detección de jugadas y cálculo de puntaje
-    round_state.gd   Una ronda completa: mano, turnos, descartes
-    run_rng.gd       Semillas por flujo (pozo, tienda, etc.)
-    amuleto.gd       Clase base de los modificadores
+    round_state.gd   Una ronda: mano, turnos, descartes, capo
+    run_state.gd     Una run: mesas, rivales, dinero, colección, guardado (to_dict/from_dict)
+    shop.gd          Tienda: ofertas, sobres, barajar, vender
+    estampitas.gd    Consumibles que modifican fichas para siempre
+    amuleto.gd       Clase base de los amuletos (ganchos)
+    capo.gd          Clase base de los jefes (ganchos)
+    run_rng.gd       Semillas por flujo (pozo, tienda, capos, sobres)
   content/
-    amuletos/        Un script por amuleto (heredan de Amuleto)
-  game/              Escenas y presentación
-    main.tscn
-    tile_view.gd     Dibujo procedural de una ficha
-assets/              Sprites, fuentes, sonidos (con licencia en CREDITS.md)
+    amuletos/        Un script por amuleto (30)
+    capos/           Un script por capo (9)
+    catalog.gd       Índice de todo el contenido
+  game/              Presentación
+    main.gd/.tscn    Flujo, fondo, CRT, temblor, pausa, opciones, ventanas
+    round_screen.gd  Pantalla de ronda y animación del puntaje
+    shop_screen.gd   Tienda, sobres y colección
+    tile_view.gd     Ficha en pantalla (textura + shader + animaciones)
+    card_view.gd     Carta (amuleto, estampita, tiza, sobre) con tooltip
+    card_bar.gd      Barra de amuletos y estampitas
+    chain_view.gd    La cadena sobre el paño
+    ui.gd / fx.gd    Tema, fábricas de controles, partículas y textos flotantes
+    sfx.gd           Autoload: efectos con variación de tono y música
+    settings.gd      Autoload: opciones (user://settings.cfg)
+    save_game.gd     Guardado de la run (user://run.json)
+    art/             Arte generado por código: paleta, fichas, cartas, íconos, retratos
+assets/
+  fonts/             Monogram (CC0)
+  shaders/           Fondo, CRT, efectos de fichas
+  sfx/, music/       Generados por tools/gen_audio.py
 tests/               Tests sin interfaz
-tools/               Scripts auxiliares (generación de arte, simulador)
+tools/               Simulador, recorrido con capturas, hoja de arte, generador de audio
 docs/                Diseño y planificación
 ```
 
@@ -64,6 +85,15 @@ E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path E:\Game -
 
 # Recorrido automático que guarda capturas de todas las pantallas
 E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --path E:\Game --script res://tools/tour.gd -- E:/Game/build/tour
+
+# Hoja con todo el arte generado (fichas, cartas, íconos, retratos)
+E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --path E:\Game --script res://tools/art_sheet.gd -- E:/Game/build/arte.png
+
+# Regenerar efectos de sonido y música (Python + numpy)
+python E:\Game\tools\gen_audio.py
 ```
 
 Atajos en `tools/`: `abrir_editor.bat`, `correr_tests.bat`, `simular.bat`.
+
+Nota: los scripts de `tools/` que se corren con `--script` no pueden nombrar las clases de `src/game/` en su tipo
+estático (los autoloads `Sfx` y `Settings` todavía no existen cuando se compilan); por eso usan variables sin tipo.

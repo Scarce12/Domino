@@ -1,12 +1,13 @@
 extends Amuleto
-## ×3 Mult si jugás exactamente una ficha.
+## Si jugás exactamente 1 ficha, x3 Mult.
 
 
 func _init() -> void:
 	id = "abuela_rosa"
 	display_name = "Abuela Rosa"
-	description = "Si jugás exactamente 1 ficha, ×3 Mult."
+	description = "Si jugás exactamente 1 ficha, x3 Mult."
 	price = 6
+	rarity = 1
 
 
 func on_play_scored(result: PlayResult, ctx: Dictionary) -> void:

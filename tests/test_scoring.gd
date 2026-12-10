@@ -21,13 +21,13 @@ func _plays(pairs: Array) -> Array[Placement]:
 func test_suelta() -> void:
 	var r := Scoring.evaluate(Chain.new(), _plays([[Tile.new(1, 2), R]]))
 	assert_eq(r.jugada, Scoring.Jugada.SUELTA)
-	assert_eq(r.total, 13)  # (10 + 3) × 1
+	assert_eq(r.total, 13)  # (10 + 3) x 1
 
 
 func test_doble() -> void:
 	var r := Scoring.evaluate(Chain.new(), _plays([[Tile.new(6, 6), R]]))
 	assert_eq(r.jugada, Scoring.Jugada.DOBLE)
-	assert_eq(r.total, 126)  # (30 + 12) × 3
+	assert_eq(r.total, 126)  # (30 + 12) x 3
 
 
 func test_pareja() -> void:
@@ -52,7 +52,7 @@ func test_escalera() -> void:
 	var c := _chain([Tile.new(1, 2)])
 	var r := Scoring.evaluate(c, _plays([[Tile.new(2, 3), R], [Tile.new(3, 4), R], [Tile.new(4, 5), R]]))
 	assert_eq(r.jugada, Scoring.Jugada.ESCALERA)
-	assert_eq(r.total, 284)  # (50 + 5 + 7 + 9) × 4
+	assert_eq(r.total, 284)  # (50 + 5 + 7 + 9) x 4
 
 
 func test_escalera_descendente() -> void:
@@ -76,7 +76,7 @@ func test_capicua() -> void:
 	var c := _chain([Tile.new(3, 1)])
 	var r := Scoring.evaluate(c, _plays([[Tile.new(1, 5), R], [Tile.new(5, 3), R]]))
 	assert_eq(r.jugada, Scoring.Jugada.CAPICUA)
-	assert_eq(r.total, 564)  # (80 + 6 + 8) × 6
+	assert_eq(r.total, 564)  # (80 + 6 + 8) x 6
 
 
 func test_capicua_real() -> void:
@@ -117,17 +117,17 @@ func test_evaluar_no_modifica_la_mesa() -> void:
 
 func test_nivel_de_jugada() -> void:
 	var r := Scoring.evaluate(Chain.new(), _plays([[Tile.new(1, 2), R]]), {Scoring.Jugada.SUELTA: 2})
-	assert_eq(r.total, 46)  # (20 + 3) × 2
+	assert_eq(r.total, 46)  # (20 + 3) x 2
 
 
 func test_mejora_cristal() -> void:
 	var r := Scoring.evaluate(Chain.new(), _plays([[Tile.new(1, 2, Tile.Enhancement.GLASS), R]]))
-	assert_eq(r.total, 19)  # 13 × 1.5 = 19.5
+	assert_eq(r.total, 19)  # 13 x 1.5 = 19.5
 
 
 func test_mejora_fuego_y_dorada() -> void:
 	var r := Scoring.evaluate(Chain.new(), _plays([[Tile.new(1, 2, Tile.Enhancement.FIRE), R]]))
-	assert_eq(r.total, 65)  # 13 × 5
+	assert_eq(r.total, 65)  # 13 x 5
 	var g := Scoring.evaluate(Chain.new(), _plays([[Tile.new(1, 2, Tile.Enhancement.GOLD), R]]))
 	assert_eq(g.money, 3)
 
@@ -135,7 +135,7 @@ func test_mejora_fuego_y_dorada() -> void:
 func test_amuleto_ficha_de_la_suerte() -> void:
 	var am: Array[Amuleto] = [load("res://src/content/amuletos/ficha_de_la_suerte.gd").new()]
 	var r := Scoring.evaluate(Chain.new(), _plays([[Tile.new(6, 6), R]]), {}, am)
-	assert_eq(r.total, 294)  # 42 × (3 + 4)
+	assert_eq(r.total, 294)  # 42 x (3 + 4)
 
 
 func test_amuleto_abuela_rosa() -> void:
@@ -148,7 +148,7 @@ func test_amuleto_el_contador() -> void:
 	var am: Array[Amuleto] = [load("res://src/content/amuletos/el_contador.gd").new()]
 	var c := _chain([Tile.new(0, 1), Tile.new(1, 2), Tile.new(2, 0)])
 	var r := Scoring.evaluate(c, _plays([[Tile.new(0, 3), R]]), {}, am)
-	assert_eq(r.total, 19)  # (10 + 3 + 6) × 1
+	assert_eq(r.total, 22)  # (10 + 3 + 9) x 1
 
 
 func test_desglose_registra_pasos() -> void:

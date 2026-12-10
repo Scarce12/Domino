@@ -11,8 +11,11 @@ var money: int = 0
 var total: int = 0
 ## Cadena resultante si la jugada se confirma.
 var chain_after: Chain
-## Cada paso: { "source": String, "kind": "chips"|"mult"|"xmult"|"money", "amount": float,
-##              "chips": float, "mult": float }  (chips/mult = valores acumulados tras el paso)
+## Contexto con el que se evaluó (para los ganchos on_played).
+var ctx: Dictionary = {}
+## Cada paso: { "source": String, "kind": "chips"|"mult"|"xmult"|"money"|"debuff"|"retrigger",
+##              "amount": float, "chips": float, "mult": float, "tile": int }
+## (chips/mult = valores acumulados tras el paso; tile = índice de la ficha en la jugada, o -1)
 var steps: Array[Dictionary] = []
 ## Índice (en placements) de la ficha que se está puntuando, o -1. Se copia a cada paso como "tile".
 var current_tile: int = -1
@@ -36,6 +39,10 @@ func times_mult(source: String, factor: float) -> void:
 func add_money(source: String, amount: int) -> void:
 	money += amount
 	_log(source, "money", amount)
+
+
+func mark(source: String, kind: String) -> void:
+	_log(source, kind, 0.0)
 
 
 func _log(source: String, kind: String, amount: float) -> void:

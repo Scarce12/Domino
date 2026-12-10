@@ -16,6 +16,18 @@ const NAMES := {
 	Jugada.CAPICUA_REAL: "Capicúa Real",
 }
 
+const RULES := {
+	Jugada.SUELTA: "1 ficha.",
+	Jugada.PAREJA: "2 fichas.",
+	Jugada.DOBLE: "Al menos una ficha doble.",
+	Jugada.TRIO: "3 fichas o más.",
+	Jugada.PALO: "3+ fichas que comparten un número.",
+	Jugada.ESCALERA: "3+ fichas del mismo lado con números seguidos (2-3-4-5).",
+	Jugada.DOBLE_DOBLE: "Al menos 2 fichas dobles.",
+	Jugada.CAPICUA: "Al terminar, los dos extremos de la mesa muestran el mismo número.",
+	Jugada.CAPICUA_REAL: "Capicúa cerrada con una ficha doble.",
+}
+
 ## [fichas base, mult base, +fichas por nivel, +mult por nivel]. Valores iniciales, a balancear.
 const BASE := {
 	Jugada.SUELTA: [10, 1, 10, 1],
@@ -32,10 +44,15 @@ const BASE := {
 const MAX_TILES_PER_PLAY := 3
 
 
+static func base_values(jugada: int, level: int) -> Vector2i:
+	var base: Array = BASE[jugada]
+	return Vector2i(base[0] + base[2] * (level - 1), base[1] + base[3] * (level - 1))
+
+
 ## Evalúa un turno sin modificar `chain`. `levels`: Jugada -> nivel (por defecto 1).
 static func evaluate(chain: Chain, placements: Array[Placement], levels: Dictionary = {},
 		amuletos: Array[Amuleto] = [], extra: Dictionary = {},
-		max_tiles: int = MAX_TILES_PER_PLAY) -> PlayResult:
+		max_tiles: int = MAX_TILES_PER_PLAY, capo: Capo = null) -> PlayResult:
 	if placements.is_empty():
 		return PlayResult.invalid("Elegí al menos una ficha.")
 	if placements.size() > max_tiles:
@@ -61,19 +78,30 @@ static func evaluate(chain: Chain, placements: Array[Placement], levels: Diction
 
 	var ctx := extra.duplicate()
 	ctx.merge({"chain_before": chain, "placements": placements, "jugada": jugada}, true)
-	var base: Array = BASE[jugada]
-	var level: int = levels.get(jugada, 1)
+	result.ctx = ctx
+	var base := base_values(jugada, levels.get(jugada, 1))
 	var label: String = NAMES[jugada]
-	result.add_chips(label, base[0] + base[2] * (level - 1))
-	result.add_mult(label, base[1] + base[3] * (level - 1))
+	result.add_chips(label, base.x)
+	result.add_mult(label, base.y)
+	if capo:
+		capo.modify_base(result)
 
 	for i in placements.size():
 		var tile := placements[i].tile
 		result.current_tile = i
-		result.add_chips(str(tile), tile.pips())
-		_apply_enhancement(result, tile)
+		if capo and capo.is_debuffed(tile):
+			result.mark(capo.display_name, "debuff")
+			continue
+		var reps := 1
 		for am in amuletos:
-			am.on_tile_scored(result, tile, ctx)
+			reps += am.tile_repetitions(tile, i, ctx)
+		for r in reps:
+			if r > 0:
+				result.mark("¡Otra vez!", "retrigger")
+			result.add_chips(str(tile), tile.pips())
+			_apply_enhancement(result, tile)
+			for am in amuletos:
+				am.on_tile_scored(result, tile, ctx)
 	result.current_tile = -1
 
 	for am in amuletos:
@@ -110,7 +138,7 @@ static func detect(after: Chain, placements: Array[Placement], paths: Array) -> 
 	return Jugada.SUELTA
 
 
-## Todas las fichas del mismo lado y valores consecutivos a lo largo del recorrido (2→3→4→5 o al revés).
+## Todas las fichas del mismo lado y valores consecutivos a lo largo del recorrido (2-3-4-5 o al revés).
 static func _is_escalera(placements: Array[Placement], paths: Array) -> bool:
 	var side := placements[0].side
 	for p in placements:

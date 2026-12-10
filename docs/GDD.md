@@ -106,7 +106,7 @@ Cada jugada sube de nivel con **Tizas** (consumible): +fichas y +mult por nivel.
 
 - **Objetivos por mesa** (calibrados con el simulador v0 en la fase 1): 300 · 800 · 1.800 · 3.500 · 6.500 · 11.000 · 17.000 · 26.000.
   - Con estos valores, un bot que elige siempre la jugada de mayor puntaje inmediato gana el 2,7% de las runs y suele caer en la mesa 5. Se recalibran cuando haya más contenido.
-  - El Parroquiano pide ×1, el Veterano ×1,5 y el Capo ×2.
+  - El Parroquiano pide ×1, el Veterano ×1,5 y el Capo ×1,75 (bajado de ×2 tras simular: los Capos ya castigan con su regla).
 - **Curva deseada:** las mesas 1 y 2 se ganan aunque juegues mal. En la 4 necesitás una idea de build. En la 6 necesitás que la build funcione. La 8 exige una sinergia fuerte.
 - **Simulador:** un bot juega miles de runs sin interfaz para medir tasas de victoria por mesa y detectar amuletos rotos o inútiles.
 - **Metaprogresión:** se desbloquea contenido nuevo, no poder. Un jugador experto puede ganar una run desde la primera partida.

@@ -20,7 +20,6 @@ func test_moves_secuencias() -> void:
 	c.place(Tile.new(0, 1), R)
 	var hand: Array[Tile] = [Tile.new(1, 2), Tile.new(2, 3)]
 	var moves := Moves.enumerate(c, hand, 3)
-	# [1|2] derecha; luego [2|3] derecha. [2|3] sola no encaja.
 	assert_eq(moves.size(), 2)
 
 
@@ -37,7 +36,16 @@ func test_objetivos_por_rival() -> void:
 	var run := RunState.new("r")
 	assert_eq(run.current_target(), RunState.BASE_TARGETS[0])
 	run.rival = 2
-	assert_eq(run.current_target(), RunState.BASE_TARGETS[0] * 2)
+	assert_eq(run.current_target(), int(round(RunState.BASE_TARGETS[0] * 1.75)))
+
+
+func test_cada_mesa_tiene_capo() -> void:
+	var run := RunState.new("r")
+	assert_eq(run.capo_ids.size(), RunState.MESAS)
+	run.rival = RunState.CAPO_INDEX
+	assert_true(run.start_round().capo != null)
+	run.rival = 0
+	assert_true(run.start_round().capo == null)
 
 
 func test_cobro_y_avance() -> void:
@@ -71,33 +79,39 @@ func test_interes_maximo() -> void:
 	assert_eq(run.money, 100 + 3 + RunState.INTEREST_MAX)
 
 
+func test_interes_compuesto() -> void:
+	var run := RunState.new("r")
+	run.money = 100
+	run.amuletos.append(Catalog.create_amuleto("interes_compuesto"))
+	run.start_round().turns_left = 0
+	run.cash_out()
+	assert_eq(run.money, 100 + 3 + RunState.INTEREST_MAX + 5)
+
+
+func test_tienda_ofertas() -> void:
+	var run := RunState.new("t")
+	var shop := Shop.new(run)
+	assert_eq(shop.offers.size(), Shop.AMULETO_SLOTS + Shop.CONSUMABLE_SLOTS + 1)
+	assert_eq(shop.offers.back()["kind"], "sobre")
+
+
 func test_tienda_comprar_amuleto() -> void:
 	var run := RunState.new("t")
 	run.money = 50
 	var shop := Shop.new(run)
-	assert_eq(shop.offers.size(), Shop.AMULETO_SLOTS + Shop.TIZA_SLOTS)
 	var price: int = shop.offers[0]["price"]
-	assert_true(shop.buy(0))
+	shop.buy(0)
 	assert_eq(run.amuletos.size(), 1)
 	assert_eq(run.money, 50 - price)
-	assert_false(shop.buy(0), "no se compra dos veces")
-
-
-func test_tienda_tiza_sube_nivel() -> void:
-	var run := RunState.new("t")
-	run.money = 50
-	var shop := Shop.new(run)
-	var idx := Shop.AMULETO_SLOTS
-	var j: int = shop.offers[idx]["jugada"]
-	shop.buy(idx)
-	assert_eq(run.levels[j], 2)
+	assert_eq(shop.why_not(0), "Ya lo compraste.")
 
 
 func test_tienda_sin_plata() -> void:
 	var run := RunState.new("t")
 	run.money = 0
 	var shop := Shop.new(run)
-	assert_false(shop.buy(0))
+	shop.buy(0)
+	assert_eq(run.amuletos.size(), 0)
 	assert_false(shop.reroll())
 
 
@@ -108,13 +122,22 @@ func test_tienda_no_ofrece_repetidos() -> void:
 			run.amuletos.append(Catalog.create_amuleto(id))
 	var shop := Shop.new(run)
 	assert_eq(shop.offers[0]["amuleto"].id, "mate_cocido")
-	assert_eq(shop.offers.size(), 1 + Shop.TIZA_SLOTS)
+	assert_true(shop.offers[1]["kind"] != "amuleto")
 
 
-func test_vender_y_rebarajar() -> void:
+func test_barajar_conserva_sobre() -> void:
+	var run := RunState.new("t")
+	run.money = 50
+	var shop := Shop.new(run)
+	var sobre: Dictionary = shop.offers.back()
+	shop.reroll()
+	assert_true(shop.offers.back() == sobre)
+
+
+func test_vender() -> void:
 	var run := RunState.new("t")
 	run.money = 20
-	run.amuletos.append(Catalog.create_amuleto("abuela_rosa"))  # precio 6 → vende a 3
+	run.amuletos.append(Catalog.create_amuleto("abuela_rosa"))  # precio 6 - vende a 3
 	var shop := Shop.new(run)
 	shop.sell(0)
 	assert_eq(run.money, 23)
@@ -123,19 +146,42 @@ func test_vender_y_rebarajar() -> void:
 	assert_eq(shop.reroll_cost, Shop.REROLL_BASE + 1)
 
 
+func test_sobres() -> void:
+	var run := RunState.new("t")
+	var shop := Shop.new(run)
+	for sobre in Shop.SOBRES:
+		var choices := shop.open_sobre(sobre)
+		assert_eq(choices.size(), 3, sobre)
+	var tiles := shop.open_sobre("fichas")
+	var before := run.collection.size()
+	shop.take_choice(tiles[0])
+	assert_eq(run.collection.size(), before + 1)
+	var tizas := shop.open_sobre("tizas")
+	shop.take_choice(tizas[0])
+	assert_eq(run.levels[tizas[0]["jugada"]], 2)
+
+
 func test_catalogo_ids_coinciden() -> void:
+	assert_eq(Catalog.amuleto_ids().size(), 30)
 	for id in Catalog.amuleto_ids():
 		var am := Catalog.create_amuleto(id)
 		assert_eq(am.id, id)
 		assert_true(am.display_name != "" and am.description != "", id)
+	for id in Catalog.capo_ids():
+		var c := Catalog.create_capo(id)
+		assert_eq(c.id, id)
+		assert_true(c.description != "", id)
 
 
-func test_amuletos_nuevos() -> void:
+func test_amuletos_simples() -> void:
 	var cases := [
-		["mate_cocido", Tile.new(1, 2), 33],      # (13 + 20) × 1
-		["cinco_de_oro", Tile.new(5, 2), 68],     # 17 × (1 + 3)
-		["la_blanca", Tile.new(0, 3), 28],        # (10 + 3 + 15) × 1
-		["plata_dulce", Tile.new(4, 4), 114],     # (30 + 8) × 3: el dinero no cambia el puntaje
+		["mate_cocido", Tile.new(1, 2), 43],      # (13 + 30) x 1
+		["cinco_de_oro", Tile.new(5, 2), 68],     # 17 x (1 + 3)
+		["la_blanca", Tile.new(0, 3), 28],        # (10 + 3 + 15) x 1
+		["plata_dulce", Tile.new(4, 4), 114],     # (30 + 8) x 3: el dinero no cambia el puntaje
+		["vino_tinto", Tile.new(1, 2), 65],       # 13 x 5
+		["domino_de_oro", Tile.new(1, 2), 39],    # 13 x 3
+		["eco", Tile.new(1, 2), 16],              # (10 + 3 + 3) x 1
 	]
 	for c in cases:
 		var am: Array[Amuleto] = [Catalog.create_amuleto(c[0])]
@@ -149,7 +195,7 @@ func test_ultima_copa_y_billetera() -> void:
 	assert_eq(r.total, 26)
 	var bill: Array[Amuleto] = [Catalog.create_amuleto("billetera_flaca")]
 	r = Scoring.evaluate(Chain.new(), _single(Tile.new(1, 2)), {}, bill, {"money": 9})
-	assert_eq(r.total, 39)  # 13 × (1 + 2)
+	assert_eq(r.total, 39)  # 13 x (1 + 2)
 
 
 func test_pasos_marcan_ficha() -> void:

@@ -1,12 +1,13 @@
 extends Amuleto
-## ×2 Mult en el último turno de la ronda.
+## En el último turno de la ronda, x2 Mult.
 
 
 func _init() -> void:
 	id = "la_ultima_copa"
 	display_name = "La Última Copa"
-	description = "En el último turno de la ronda, ×2 Mult."
-	price = 5
+	description = "En el último turno de la ronda, x2 Mult."
+	price = 6
+	rarity = 1
 
 
 func on_play_scored(result: PlayResult, ctx: Dictionary) -> void:
