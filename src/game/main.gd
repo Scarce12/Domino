@@ -249,8 +249,9 @@ func _falling_tile(parent: Control, start_y: float) -> void:
 			_falling_tile(parent, 0.0))
 
 
-func _start_run(seed_text: String, juego: String = "clasico", apuesta: int = 1) -> void:
+func _start_run(seed_text: String, juego: String = "clasico", apuesta: int = 1, seeded: bool = false) -> void:
 	run = RunState.create(seed_text, juego, apuesta)
+	run.seeded = seeded
 	Sfx.play("shuffle")
 	_show_round()
 
@@ -312,6 +313,13 @@ func _show_new_run() -> void:
 	seed_input.max_length = 12
 	seed_row.add_child(seed_input)
 	info.add_child(seed_row)
+	# La semilla solo aparece si se habilitó en Opciones; esas runs no dan logros ni desbloqueos
+	seed_row.visible = Settings.seed_select
+	if Settings.seed_select:
+		var note := UI.label("Con semilla elegida no se ganan logros ni desbloqueos.", UI.SMALL, Pal.CHALK_DIM)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size = Vector2(200, 0)
+		info.add_child(note)
 	var buttons := _buttons_row(v)
 	var go := UI.button("Jugar", Pal.ORANGE)
 	buttons.add_child(go)
@@ -352,11 +360,11 @@ func _show_new_run() -> void:
 		state["apuesta"] += 1
 		refresh.call())
 	go.pressed.connect(func():
-		var s := seed_input.text.strip_edges().to_upper()
+		var s := seed_input.text.strip_edges().to_upper() if Settings.seed_select else ""
 		Profile.last_juego = ids[state["i"]]
 		Profile.last_apuesta = state["apuesta"]
 		Profile.save_profile()
-		_start_run(s if s != "" else RunState.random_seed(), ids[state["i"]], state["apuesta"]))
+		_start_run(s if s != "" else RunState.random_seed(), ids[state["i"]], state["apuesta"], s != ""))
 	seed_input.text_submitted.connect(func(_t):
 		if not go.disabled:
 			go.pressed.emit())
@@ -374,6 +382,7 @@ func _continue_run(saved: Dictionary) -> void:
 # ---------------------------------------------------------------- flujo
 
 func _show_round() -> void:
+	Profile.suspended = run.seeded
 	_bg_intensity(1.0)
 	Sfx.play_music("capo" if run.is_capo_round() else "bar")
 	SaveGame.save(run, "round")
@@ -491,6 +500,7 @@ func _show_demo_end() -> void:
 
 
 func _show_shop() -> void:
+	Profile.suspended = run.seeded
 	_bg_intensity(0.7)
 	Sfx.play_music("shop")
 	var s := ShopScreen.new().setup(run)
@@ -521,7 +531,7 @@ func _show_end() -> void:
 	var juego := run.juego
 	var apuesta := run.apuesta
 	_modal(title, rows, "Nueva partida", _show_new_run,
-			"Repetir semilla", func(): _start_run(seed_text, juego, apuesta),
+			"Repetir semilla" if Settings.seed_select else "", func(): _start_run(seed_text, juego, apuesta, true),
 			Pal.GOLD_LIGHT if run.is_victory else Pal.MULT_LIGHT)
 	var menu_btn := UI.button("Menú", Pal.GRAY_DARK)
 	menu_btn.pressed.connect(_show_title)
@@ -831,6 +841,8 @@ func _show_options() -> void:
 	_toggle(v, "Filtro CRT", Settings.crt, func(x): Settings.crt = x)
 	_toggle(v, "Temblor de pantalla", Settings.screen_shake, func(x): Settings.screen_shake = x)
 	_toggle(v, "Pantalla completa", Settings.fullscreen, func(x): Settings.fullscreen = x)
+	_toggle(v, "Píxeles exactos", Settings.pixel_perfect, func(x): Settings.pixel_perfect = x)
+	_toggle(v, "Elegir semilla", Settings.seed_select, func(x): Settings.seed_select = x)
 	var speed_row := HBoxContainer.new()
 	var sl := UI.label("Velocidad", UI.SMALL, Pal.CHALK)
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

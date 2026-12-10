@@ -19,6 +19,8 @@ const INTEREST_STEP := 5
 const INTEREST_MAX := 5
 
 var seed_text: String
+## La persona eligió la semilla (o repitió una): la run no da logros ni desbloqueos.
+var seeded := false
 var rng: RunRng
 var mesa: int = 1
 var rival: int = 0
@@ -255,7 +257,7 @@ func to_dict() -> Dictionary:
 	for j in levels:
 		lv[str(j)] = levels[j]
 	return {
-		"version": SAVE_VERSION, "seed": seed_text, "mesa": mesa, "rival": rival, "money": money,
+		"version": SAVE_VERSION, "seed": seed_text, "seeded": seeded, "mesa": mesa, "rival": rival, "money": money,
 		"collection": tiles, "amuletos": ams, "consumables": consumables, "levels": lv,
 		"capos": capo_ids, "rng": rng.save_states(), "rounds_won": rounds_won, "best_play": best_play,
 		"juego": juego, "apuesta": apuesta, "pactos": pactos, "max_money": max_money,
@@ -287,6 +289,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	run.rounds_won = int(d["rounds_won"])
 	run.best_play = int(d["best_play"])
 	run.juego = str(d.get("juego", "clasico"))
+	run.seeded = bool(d.get("seeded", false))
 	run.apuesta = int(d.get("apuesta", 1))
 	for p in d.get("pactos", []):
 		if Pactos.DEFS.has(p):

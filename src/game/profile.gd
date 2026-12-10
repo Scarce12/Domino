@@ -20,6 +20,8 @@ var last_juego := "clasico"
 var last_apuesta := 1
 ## Para que las herramientas puedan jugar sin tocar el perfil real.
 var read_only := false
+## Run con semilla elegida en curso: no cuenta para estadísticas, desbloqueos ni logros.
+var suspended := false
 
 
 func _ready() -> void:
@@ -95,6 +97,8 @@ func take_new_unlocks() -> Array[String]:
 
 ## Después de cada jugada.
 func on_play(result: PlayResult, rs: RoundState) -> void:
+	if suspended:
+		return
 	if not result.valid:
 		return
 	stats["best_play"] = maxi(stats["best_play"], result.total)
@@ -109,6 +113,8 @@ func on_play(result: PlayResult, rs: RoundState) -> void:
 
 ## Al ganar una ronda (antes del cobro).
 func on_round_won(run: RunState, rs: RoundState) -> void:
+	if suspended:
+		return
 	stats["rounds_won"] += 1
 	if rs.capo:
 		if rs.discards_used == 0:
@@ -124,6 +130,8 @@ func on_round_won(run: RunState, rs: RoundState) -> void:
 
 ## Estado de la run (plata, amuletos, pactos). Se puede llamar en cualquier momento.
 func check_run(run: RunState) -> void:
+	if suspended:
+		return
 	stats["max_money"] = maxi(stats["max_money"], maxi(run.money, run.max_money))
 	stats["mesas_beaten"] = maxi(stats["mesas_beaten"], 8 if run.is_victory else run.mesa - 1)
 	if run.mesa >= 5:
@@ -140,6 +148,8 @@ func check_run(run: RunState) -> void:
 
 
 func on_estampita_used() -> void:
+	if suspended:
+		return
 	stats["estampitas"] += 1
 	if stats["estampitas"] >= 25:
 		unlock("devoto")
@@ -147,6 +157,8 @@ func on_estampita_used() -> void:
 
 ## Al terminar la run (victoria o derrota).
 func on_run_end(run: RunState) -> void:
+	if suspended:
+		return
 	stats["runs"] += 1
 	stats["best_play"] = maxi(stats["best_play"], run.best_play)
 	if run.is_victory:
@@ -169,6 +181,8 @@ func has_achievement(id: String) -> bool:
 
 
 func unlock(id: String) -> void:
+	if suspended:
+		return
 	if achievements.has(id) or not Logros.DEFS.has(id):
 		return
 	achievements.append(id)

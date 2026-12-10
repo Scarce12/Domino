@@ -12,6 +12,10 @@ var crt := true
 var screen_shake := true
 var game_speed := 1.0
 var fullscreen := false
+## Muestra el campo de semilla al empezar una partida (y "Repetir semilla" al terminar).
+var seed_select := false
+## Escalar solo por números enteros (píxeles idénticos, pero puede dejar bordes negros).
+var pixel_perfect := false
 ## "auto" (idioma del sistema) o uno de Lang.LOCALES.
 var language := "auto"
 
@@ -33,6 +37,8 @@ func load_settings() -> void:
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
 	game_speed = cfg.get_value("game", "speed", game_speed)
 	language = cfg.get_value("game", "language", language)
+	seed_select = cfg.get_value("game", "seed_select", seed_select)
+	pixel_perfect = cfg.get_value("video", "pixel_perfect", pixel_perfect)
 
 
 func save_settings() -> void:
@@ -45,6 +51,8 @@ func save_settings() -> void:
 	cfg.set_value("video", "shake", screen_shake)
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("game", "speed", game_speed)
+	cfg.set_value("game", "seed_select", seed_select)
+	cfg.set_value("video", "pixel_perfect", pixel_perfect)
 	cfg.save(PATH)
 
 
@@ -55,6 +63,8 @@ func apply() -> void:
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:
 			DisplayServer.window_set_mode(mode)
+		get_tree().root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if pixel_perfect \
+				else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	changed.emit()
 
 
