@@ -352,6 +352,15 @@ Automático,Automatic,Automático
 Mando: stick mueve - A elige - X marca - Y juega - B vuelve,Gamepad: stick moves - A picks - X marks - Y plays - B back,Controle: analógico move - A escolhe - X marca - Y joga - B volta
 Créditos,Credits,Créditos
 CONSEJO,TIP,DICA
+%d de %d amuletos desbloqueados. Los demás se ganan con logros.,%d of %d amulets unlocked. The rest are earned with achievements.,%d de %d amuletos desbloqueados. Os outros se ganham com conquistas.
+%d estampitas. Se usan durante la ronda sobre las fichas marcadas.,%d holy cards. They're used during a round on your marked tiles.,%d santinhos. São usados durante a rodada nas peças marcadas.
+Bloqueado,Locked,Bloqueado
+Capos,Capos,Capos
+Colección,Collection,Coleção
+Estampitas,Holy cards,Santinhos
+Le ganaste a %d de %d Capos.,You've beaten %d of %d Capos.,Você venceu %d de %d Capos.
+Pasá el mouse por un ícono para ver qué hace.,Hover over an icon to see what it does.,Passe o mouse num ícone para ver o que ele faz.
+Se desbloquea con el logro «%s»: %s,Unlocked by the achievement “%s”: %s,Desbloqueia com a conquista “%s”: %s
 +$1 por cada 3 fichas de tu colección (máximo +$12).,+$1 for every 3 tiles in your collection (max +$12).,+$1 a cada 3 peças da sua coleção (máximo +$12).
 +$2 cada vez que jugás un Palo.,+$2 every time you play a Palo.,+$2 cada vez que você joga um Palo.
 +1 Mult por cada 2 fichas que ya están en la mesa.,+1 Mult for every 2 tiles already on the table.,+1 Mult a cada 2 peças que já estão na mesa.

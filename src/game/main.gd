@@ -200,9 +200,17 @@ func _show_title() -> void:
 	play.custom_minimum_size = Vector2(170, 26)
 	play.pressed.connect(_show_new_run)
 	menu.add_child(play)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	menu.add_child(row)
 	var logros := UI.button(Lang.t("Logros (%d/%d)") % [Profile.achievements.size(), Logros.DEFS.size()], Pal.GRAY_DARK)
 	logros.pressed.connect(_show_achievements)
-	menu.add_child(logros)
+	logros.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(logros)
+	var album := UI.button("Colección", Pal.GRAY_DARK)
+	album.pressed.connect(_show_collection.bind(0))
+	album.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(album)
 	var options := UI.button("Opciones", Pal.GRAY_DARK)
 	options.pressed.connect(_show_options)
 	menu.add_child(options)
@@ -764,6 +772,89 @@ func _show_achievements() -> void:
 		h.add_child(l)
 		grid.add_child(h)
 	v.add_child(UI.label("Pasá el mouse por un logro para ver cómo se consigue.", UI.SMALL, Pal.CHALK_DIM,
+			HORIZONTAL_ALIGNMENT_CENTER))
+	var buttons := _buttons_row(v)
+	var back := UI.button("Volver", Pal.GRAY_DARK)
+	back.pressed.connect(_show_title)
+	buttons.add_child(back)
+
+
+## Colección: todo el contenido del juego. Los amuletos bloqueados se ven en sombra y dicen cómo se consiguen.
+func _show_collection(tab: int = 0) -> void:
+	var v := _new_overlay(0.8)
+	_overlay.set_meta("closable", true)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 6)
+	v.add_child(tabs)
+	var names := ["Amuletos", "Estampitas", "Capos"]
+	for i in names.size():
+		var b := UI.button(names[i], Pal.ORANGE if i == tab else Pal.GRAY_DARK)
+		b.pressed.connect(_show_collection.bind(i))
+		tabs.add_child(b)
+	v.add_child(HSeparator.new())
+	var ids: Array = []
+	match tab:
+		0:
+			ids = Catalog.amuleto_ids()
+			ids.sort_custom(func(x, y): return Catalog.amuleto_rarity(x) < Catalog.amuleto_rarity(y))
+		1:
+			ids = Estampitas.ids()
+		2:
+			ids = Catalog.capo_ids()
+	var grid := GridContainer.new()
+	grid.columns = 16 if tab == 0 else 11
+	grid.add_theme_constant_override("h_separation", 6 if tab == 0 else 12)
+	grid.add_theme_constant_override("v_separation", 4)
+	var center := CenterContainer.new()
+	center.custom_minimum_size = Vector2(580, 0)
+	center.add_child(grid)
+	v.add_child(center)
+	var unlocked := 0
+	for id in ids:
+		var icon := TextureRect.new()
+		icon.texture = PixelArt.icon(id)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.custom_minimum_size = Vector2(24, 24) if tab == 0 else Vector2(36, 36)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.mouse_filter = Control.MOUSE_FILTER_PASS
+		var tip := ""
+		match tab:
+			0:
+				var am := Catalog.create_amuleto(id)
+				var lock := Logros.lock_of(id)
+				if lock != "" and not Profile.has_achievement(lock):
+					icon.modulate = Color(0.05, 0.05, 0.08, 0.9)
+					tip = "%s\n%s" % [Lang.t("Bloqueado"), Lang.t("Se desbloquea con el logro «%s»: %s") % [
+							Lang.t(Logros.DEFS[lock]["name"]), Lang.t(Logros.DEFS[lock]["desc"])]]
+				else:
+					unlocked += 1
+					tip = "%s  (%s, $%d)\n%s" % [Lang.t(am.display_name), Lang.t(Pal.RARITY_NAMES[am.rarity]),
+							am.price, Lang.t(am.description)]
+			1:
+				unlocked += 1
+				tip = "%s  ($%d)\n%s" % [Lang.t(Estampitas.display_name(id)), Estampitas.price(id),
+						Lang.t(Estampitas.description(id))]
+			2:
+				var capo := Catalog.create_capo(id)
+				var beaten: bool = Profile.capos_beaten.has(id)
+				unlocked += int(beaten)
+				if not beaten:
+					icon.modulate = Color(0.55, 0.55, 0.6)
+				tip = "%s%s\n%s" % [Lang.t(capo.display_name), "  ✓" if beaten else "", Lang.t(capo.description)]
+		icon.tooltip_text = tip
+		grid.add_child(icon)
+	var foot := ""
+	match tab:
+		0:
+			foot = Lang.t("%d de %d amuletos desbloqueados. Los demás se ganan con logros.") % [unlocked, ids.size()]
+		1:
+			foot = Lang.t("%d estampitas. Se usan durante la ronda sobre las fichas marcadas.") % ids.size()
+		2:
+			foot = Lang.t("Le ganaste a %d de %d Capos.") % [unlocked, ids.size()]
+	v.add_child(UI.label(foot, UI.SMALL, Pal.CHALK_DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label("Pasá el mouse por un ícono para ver qué hace.", UI.SMALL, Pal.CHALK_DIM,
 			HORIZONTAL_ALIGNMENT_CENTER))
 	var buttons := _buttons_row(v)
 	var back := UI.button("Volver", Pal.GRAY_DARK)
