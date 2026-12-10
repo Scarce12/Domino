@@ -16,6 +16,8 @@ var fullscreen := false
 var seed_select := false
 ## Escalar solo por números enteros (píxeles idénticos, pero puede dejar bordes negros).
 var pixel_perfect := false
+## Tienda con el diseño anterior (una sola fila de cartas).
+var shop_classic := false
 ## "auto" (idioma del sistema) o uno de Lang.LOCALES.
 var language := "auto"
 
@@ -39,6 +41,7 @@ func load_settings() -> void:
 	language = cfg.get_value("game", "language", language)
 	seed_select = cfg.get_value("game", "seed_select", seed_select)
 	pixel_perfect = cfg.get_value("video", "pixel_perfect", pixel_perfect)
+	shop_classic = cfg.get_value("game", "shop_classic", shop_classic)
 
 
 func save_settings() -> void:
@@ -53,6 +56,7 @@ func save_settings() -> void:
 	cfg.set_value("game", "speed", game_speed)
 	cfg.set_value("game", "seed_select", seed_select)
 	cfg.set_value("video", "pixel_perfect", pixel_perfect)
+	cfg.set_value("game", "shop_classic", shop_classic)
 	cfg.save(PATH)
 
 

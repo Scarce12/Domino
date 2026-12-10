@@ -25,6 +25,7 @@ var pending: Tile = null
 var busy := false
 
 var _preview: PlayResult
+var _shown_score := -1  ## puntaje en pantalla durante la animación (-1: el real)
 var _intro_done := false
 var chain_view: ChainView
 var hand_layer: Control
@@ -317,9 +318,11 @@ func _refresh() -> void:
 	lbl_rule.text = rs.capo.description if rs.capo else ""
 	lbl_rule.visible = rs.capo != null
 	lbl_target.text = UI.format_number(rs.target)
-	lbl_score.text = UI.format_number(rs.score)
+	# Mientras se anima una jugada, el puntaje mostrado es el de antes: lo actualiza la cuenta
+	var shown := _shown_score if busy and _shown_score >= 0 else rs.score
+	lbl_score.text = UI.format_number(shown)
 	score_bar.max_value = rs.target
-	score_bar.value = mini(rs.score, rs.target)
+	score_bar.value = mini(shown, rs.target)
 	lbl_turns.text = str(rs.turns_left)
 	lbl_discards.text = str(rs.discards_left)
 	lbl_money.text = UI.money_text(run.money + rs.money_earned)
@@ -346,7 +349,7 @@ func _refresh() -> void:
 		else:
 			lbl_jugada.text = "Jugada inválida"
 			lbl_jugada.add_theme_color_override("font_color", Pal.MULT_LIGHT)
-			chain_view.show_chain(rs.chain)
+			chain_view.show_chain(_current_chain(), staged.map(func(p): return p.tile))
 			_msg(_preview.error, true)
 
 	_refresh_hand()
@@ -474,10 +477,15 @@ func _staged_index(t: Tile) -> int:
 	return -1
 
 
+## La mesa como quedaría con las fichas ya elegidas. Se simula aparte de la validación:
+## un Capo como La Duquesa invalida jugar 1 sola ficha, pero la segunda igual tiene que encajar
+## en la punta que dejó la primera.
 func _current_chain() -> Chain:
-	if _preview != null and _preview.valid:
-		return _preview.chain_after
-	return rs.chain
+	var c := rs.chain.clone()
+	for p in staged:
+		if c.is_empty() or c.can_place(p.tile, p.side):
+			c.place(p.tile, p.side)
+	return c
 
 
 func _on_tile_clicked(view: TileView, button: int) -> void:
@@ -671,6 +679,7 @@ func _play() -> void:
 		if hv:
 			hand_positions[p.tile] = hv.global_position
 	var score_before := rs.score
+	_shown_score = score_before
 	var result := run.play(placements)
 	if not result.valid:
 		_msg(result.error, true)
@@ -701,6 +710,7 @@ func _play() -> void:
 	await _animate(result, placements, score_before)
 	if record:
 		_record(result.total)
+	_shown_score = -1
 	busy = false
 	_refresh()
 	_deal_in()
@@ -785,6 +795,7 @@ func _animate(result: PlayResult, placements: Array[Placement], score_before: in
 	Sfx.play("total", 1.0)
 	var tw := create_tween()
 	tw.tween_method(func(v: float):
+		_shown_score = int(v)
 		lbl_score.text = UI.format_number(int(v))
 		score_bar.value = minf(v, rs.target), float(score_before), float(rs.score), Settings.t(0.55)) \
 			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

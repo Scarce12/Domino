@@ -4,6 +4,8 @@ extends RefCounted
 
 const AMULETO_SLOTS := 2
 const CONSUMABLE_SLOTS := 2
+## Sobres por tienda: no cambian al barajar (se renuevan con cada rival).
+const SOBRE_SLOTS := 1
 const TIZA_PRICE := 3
 const SOBRE_PRICE := 4
 const REROLL_BASE := 5
@@ -27,8 +29,11 @@ func _init(p_run: RunState) -> void:
 	run = p_run
 	_rng = run.rng.stream("tienda")
 	_generate()
-	offers.append(_offer("sobre", {"id": SOBRES.keys()[_rng.randi_range(0, SOBRES.size() - 1)],
-			"price": SOBRE_PRICE}))
+	var ids: Array = SOBRES.keys()
+	for i in SOBRE_SLOTS:
+		var id: String = ids[_rng.randi_range(0, ids.size() - 1)]
+		ids.erase(id)
+		offers.append(_offer("sobre", {"id": id, "price": SOBRE_PRICE}))
 
 
 func _offer(kind: String, data: Dictionary) -> Dictionary:
@@ -40,10 +45,10 @@ func _offer(kind: String, data: Dictionary) -> Dictionary:
 
 ## Regenera amuletos y consumibles (el sobre se mantiene al barajar).
 func _generate() -> void:
-	var sobre: Dictionary = {}
+	var sobres: Array[Dictionary] = []
 	for o in offers:
 		if o["kind"] == "sobre":
-			sobre = o
+			sobres.append(o)
 	offers.clear()
 	var taken: Array = []
 	for i in AMULETO_SLOTS:
@@ -59,8 +64,7 @@ func _generate() -> void:
 			var ids := Estampitas.ids()
 			var id: String = ids[_rng.randi_range(0, ids.size() - 1)]
 			offers.append(_offer("estampita", {"id": id, "price": Estampitas.price(id)}))
-	if not sobre.is_empty():
-		offers.append(sobre)
+	offers.append_array(sobres)
 
 
 ## Sortea un amuleto que el jugador no tenga, respetando las probabilidades de rareza.

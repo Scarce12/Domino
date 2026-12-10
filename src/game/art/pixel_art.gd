@@ -18,12 +18,14 @@ const TILE_LOOKS := {
 	Tile.Enhancement.GLASS: {
 		"face": Color("cdeef7"), "hl": Color("ffffff"), "shade": Color("9fd0e0"), "side": Color("86bccf"),
 		"side_dark": Color("5c97ab"), "outline": Color("1d4f66"), "groove": Color("a6d6e6")},
+	# Fuego: cara rosada con canto rojo intenso y llamas abajo (bien distinta de la dorada)
 	Tile.Enhancement.FIRE: {
-		"face": Color("ffd9a8"), "hl": Color("fff1d6"), "shade": Color("f2a35e"), "side": Color("e07a3a"),
-		"side_dark": Color("a8461c"), "outline": Color("5c1a0c"), "groove": Color("f0b27a")},
+		"face": Color("ffd6c4"), "hl": Color("fff1ea"), "shade": Color("f4a58a"), "side": Color("d2341f"),
+		"side_dark": Color("861509"), "outline": Color("4a0805"), "groove": Color("f2a088")},
+	# Piedra: pizarra clara y fría con grietas; se ve "viva" para no confundirse con una ficha apagada
 	Tile.Enhancement.STONE: {
-		"face": Color("aaa49a"), "hl": Color("c9c3b8"), "shade": Color("8b867c"), "side": Color("7a756c"),
-		"side_dark": Color("57534c"), "outline": Color("2b2926"), "groove": Color("8e897f")},
+		"face": Color("cfd6df"), "hl": Color("eef2f6"), "shade": Color("a3adba"), "side": Color("7c8797"),
+		"side_dark": Color("525c6b"), "outline": Color("1f2530"), "groove": Color("a9b3c0")},
 }
 
 const PIP_LAYOUT := {
@@ -125,12 +127,31 @@ static func _make_tile(first: int, second: int, enhancement: int, horizontal: bo
 	var w := 42 if horizontal else 22
 	var h := 22 if horizontal else 42
 	var img := _body(w, h, look)
-	var muted := enhancement == Tile.Enhancement.STONE
+	var muted := false
+	if enhancement == Tile.Enhancement.FIRE:
+		# Lenguas de fuego que suben desde el borde inferior (debajo de los puntos)
+		var heights := [2, 4, 6, 3, 5, 7, 4, 2, 5, 3]
+		for x in range(2, w - 2):
+			var fh: int = heights[x % heights.size()]
+			for k in fh:
+				var col: Color = Color("c8231a") if k < fh * 0.4 else (Pal.ORANGE if k < fh * 0.8 else Pal.GOLD_LIGHT)
+				_px(img, x, h - 3 - k, col)
 	if enhancement == Tile.Enhancement.STONE:
+		# Vetas y grietas de la piedra (deterministas por ficha)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = first * 31 + second * 7 + int(horizontal)
-		for i in 26:
-			_px(img, rng.randi_range(2, w - 3), rng.randi_range(2, h - 3), look["shade"].darkened(0.15))
+		for i in 14:
+			_px(img, rng.randi_range(3, w - 4), rng.randi_range(3, h - 4), look["shade"])
+		for c in 2:
+			var x := rng.randi_range(4, w - 6)
+			var y := rng.randi_range(4, h - 6)
+			for step in 6:
+				_px(img, x, y, Color("5f6a7a"))
+				_px(img, x + 1, y, look["hl"])
+				x += rng.randi_range(-1, 1)
+				y += 1
+				if x < 3 or x > w - 4 or y > h - 4:
+					break
 	if horizontal:
 		_rect(img, 20, 3, 1, h - 6, look["groove"])
 		_rect(img, 21, 3, 1, h - 6, look["hl"])
@@ -160,10 +181,7 @@ static func _decorate(img: Image, enhancement: int, w: int, h: int) -> void:
 			for i in 6:
 				_px(img, 2 + i, 7 - i, Color(1, 1, 1, 0.9))
 				_px(img, 2 + i, 9 - i, Color(1, 1, 1, 0.5))
-		Tile.Enhancement.FIRE:
-			for x in range(2, w - 2, 3):
-				_px(img, x, h - 2, Pal.ORANGE)
-				_px(img, x + 1, h - 3, Pal.GOLD)
+
 
 
 ## Ficha boca abajo (dorso bordó con rombo y remache).
@@ -545,7 +563,8 @@ static func amuleto_card(id: String, rarity: int) -> Texture2D:
 ## Estampita: estilo de estampita religiosa (marco dorado, rayos de luz, placa crema con estrellitas).
 static func estampita_card(id: String) -> Texture2D:
 	return _cached("es_%s" % id, func():
-		var img := _card_shell(Pal.GOLD, Color("efe2c0"), Pal.MULT)
+		# Marco rosa de estampita (distinto del dorado de los legendarios)
+		var img := _card_shell(Color("d8607e"), Color("efe2c0"), Pal.MULT)
 		_window(img, Color("fff3d0"), Color("c9a86a"), "rays", id.hash())
 		# arco superior
 		for x in range(WIN.position.x, WIN.end.x):
@@ -564,7 +583,8 @@ static func estampita_card(id: String) -> Texture2D:
 ## Tiza: pizarra con la barrita de tiza y, en la placa, un dibujito de la jugada que sube.
 static func tiza_card(jugada: int) -> Texture2D:
 	return _cached("tiza_%d" % jugada, func():
-		var img := _card_shell(Pal.CHIPS, Pal.SLATE, Pal.CHALK)
+		# Marco de tiza blanca (distinto del azul de los amuletos comunes)
+		var img := _card_shell(Color("d6e2df"), Pal.SLATE, Pal.CHALK)
 		_window(img, Pal.SLATE_LIGHT.lightened(0.25), Pal.SLATE, "slate", jugada)
 		# garabato de tiza en el fondo
 		for i in 6:

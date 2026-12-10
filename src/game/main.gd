@@ -843,6 +843,7 @@ func _show_options() -> void:
 	_toggle(v, "Pantalla completa", Settings.fullscreen, func(x): Settings.fullscreen = x)
 	_toggle(v, "Píxeles exactos", Settings.pixel_perfect, func(x): Settings.pixel_perfect = x)
 	_toggle(v, "Elegir semilla", Settings.seed_select, func(x): Settings.seed_select = x)
+	_toggle(v, "Tienda clásica", Settings.shop_classic, func(x): Settings.shop_classic = x)
 	var speed_row := HBoxContainer.new()
 	var sl := UI.label("Velocidad", UI.SMALL, Pal.CHALK)
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

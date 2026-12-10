@@ -15,6 +15,9 @@ var shop: Shop
 
 var card_bar: CardBar
 var offers_box: HBoxContainer
+## Contenedor de cada oferta, por índice de shop.offers (para animar y ubicar efectos).
+var _slots: Array[Control] = []
+var _sections: HBoxContainer
 var lbl_money: Label
 var lbl_levels: Label
 var lbl_msg: Label
@@ -123,6 +126,12 @@ func _build() -> void:
 	offers_box.position = Vector2(RIGHT_X, 86)
 	offers_box.size = Vector2(RIGHT_W, 220)
 	add_child(offers_box)
+	_sections = HBoxContainer.new()
+	_sections.alignment = BoxContainer.ALIGNMENT_CENTER
+	_sections.add_theme_constant_override("separation", 10)
+	_sections.position = Vector2(RIGHT_X, 80)
+	_sections.size = Vector2(RIGHT_W, 228)
+	add_child(_sections)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -159,8 +168,48 @@ func _refresh() -> void:
 
 	for c in offers_box.get_children():
 		c.queue_free()
+	for c in _sections.get_children():
+		c.queue_free()
+	_slots.clear()
 	for i in shop.offers.size():
-		offers_box.add_child(_offer_slot(i))
+		_slots.append(_offer_slot(i))
+	if Settings.shop_classic:
+		for slot in _slots:
+			offers_box.add_child(slot)
+		return
+	# Tienda por secciones: el mostrador (cambia al barajar) y el sobre (nuevo con cada rival)
+	var counter := _section("MOSTRADOR", "Cambia al barajar", Pal.FELT_DARK.lightened(0.06))
+	var pack := _section("SOBRE", "Se renueva", Color("3a2418"), true)
+	for i in shop.offers.size():
+		(pack if shop.offers[i]["kind"] == "sobre" else counter).add_child(_slots[i])
+
+
+## Una sección de la tienda con su título; devuelve la fila donde van las ofertas.
+func _section(title: String, subtitle: String, fill: Color, stacked: bool = false) -> HBoxContainer:
+	var panel := UI.panel(fill, 5, Pal.INK, 2)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	panel.add_child(v)
+	var head: BoxContainer = VBoxContainer.new() if stacked else HBoxContainer.new()
+	head.add_theme_constant_override("separation", 0 if stacked else 6)
+	head.add_child(UI.label(title, UI.SMALL, Pal.GOLD_LIGHT))
+	var sub := UI.label(subtitle, UI.SMALL, Pal.CHALK_DIM)
+	if stacked:
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sub.custom_minimum_size = Vector2(PixelArt.CARD_W * CARD_SCALE, 0)
+	head.add_child(sub)
+	v.add_child(head)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	v.add_child(row)
+	_sections.add_child(panel)
+	return row
+
+
+## Color de la cinta de cada tipo de oferta.
+const KIND_COLORS := {"amuleto": Color("8fb8ff"), "tiza": Color("e6efe9"), "estampita": Color("ff9bb5"),
+		"sobre": Color("f2c76b")}
 
 
 func _offer_slot(i: int) -> Control:
@@ -169,7 +218,11 @@ func _offer_slot(i: int) -> Control:
 	slot.add_theme_constant_override("separation", 3)
 	slot.alignment = BoxContainer.ALIGNMENT_BEGIN
 	var kind_names := {"amuleto": "Amuleto", "tiza": "Tiza", "estampita": "Estampita", "sobre": "Sobre"}
-	slot.add_child(UI.label(kind_names[offer["kind"]], UI.SMALL, Pal.CHALK_DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	var ribbon := UI.label(kind_names[offer["kind"]], UI.SMALL, KIND_COLORS[offer["kind"]], HORIZONTAL_ALIGNMENT_CENTER)
+	ribbon.tooltip_text = "El sobre cambia con cada rival: barajar no lo cambia." if offer["kind"] == "sobre" else ""
+	# En la tienda por secciones el sobre ya tiene su título: no repite la cinta
+	if offer["kind"] != "sobre" or Settings.shop_classic:
+		slot.add_child(ribbon)
 	var holder := CenterContainer.new()
 	holder.custom_minimum_size = Vector2(PixelArt.CARD_W * CARD_SCALE, (PixelArt.CARD_H + 2) * CARD_SCALE)
 	slot.add_child(holder)
@@ -193,8 +246,10 @@ func _offer_slot(i: int) -> Control:
 	holder.add_child(card)
 	var name_label := UI.label(card.title.replace(Lang.t("Tiza: %s") % "", "").replace("Estampita del ", "").replace("Estampita de la ", "")
 			.replace("Sobre de ", ""), UI.SMALL, card.title_color, HORIZONTAL_ALIGNMENT_CENTER)
-	name_label.custom_minimum_size = Vector2(76, 0)
-	name_label.clip_text = true
+	# Nombre en hasta 2 renglones (antes se recortaba, por ejemplo "Tres Mosqueteros")
+	name_label.custom_minimum_size = Vector2(PixelArt.CARD_W * CARD_SCALE, 0)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.max_lines_visible = 2
 	slot.add_child(name_label)
 	var price := UI.label(UI.money_text(offer["price"]), UI.BIG, Pal.GOLD if run.money >= offer["price"] else Pal.MULT_LIGHT,
 			HORIZONTAL_ALIGNMENT_CENTER)
@@ -221,7 +276,7 @@ func _on_buy(i: int) -> void:
 		Sfx.play("error")
 		return
 	var offer: Dictionary = shop.offers[i]
-	var slot_pos: Vector2 = offers_box.get_child(i).get_global_rect().get_center()
+	var slot_pos: Vector2 = _slots[i].get_global_rect().get_center()
 	var choices := shop.buy(i)
 	Profile.check_run(run)
 	Sfx.play("buy")
@@ -243,8 +298,9 @@ func _on_reroll() -> void:
 	if shop.reroll():
 		Sfx.play("shuffle")
 		_refresh()
-		for c in offers_box.get_children():
-			UI.pop(c, 1.1)
+		for i in _slots.size():
+			if shop.offers[i]["kind"] != "sobre":
+				UI.pop(_slots[i], 1.1)
 	else:
 		Sfx.play("error")
 

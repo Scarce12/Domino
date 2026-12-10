@@ -91,7 +91,7 @@ func test_interes_compuesto() -> void:
 func test_tienda_ofertas() -> void:
 	var run := RunState.new("t")
 	var shop := Shop.new(run)
-	assert_eq(shop.offers.size(), Shop.AMULETO_SLOTS + Shop.CONSUMABLE_SLOTS + 1)
+	assert_eq(shop.offers.size(), Shop.AMULETO_SLOTS + Shop.CONSUMABLE_SLOTS + Shop.SOBRE_SLOTS)
 	assert_eq(shop.offers.back()["kind"], "sobre")
 
 
@@ -277,3 +277,41 @@ func test_guardado_conserva_pactos_y_juego() -> void:
 	assert_eq(copy.apuesta, 3)
 	assert_eq(copy.pactos.size(), 1)
 	assert_eq(copy.current_target(), run.current_target())
+
+
+## Revisión de las cuentas: con amuletos al azar, cada paso del desglose acumula bien,
+## el total es Fichas x Mult y el puntaje de la ronda sube exactamente eso.
+func test_cuentas_del_puntaje_son_consistentes() -> void:
+	var ids := Catalog.amuleto_ids()
+	for k in 40:
+		var run := RunState.create("CUENTA%d" % k)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = k
+		for i in 5:
+			run.amuletos.append(Catalog.create_amuleto(ids[rng.randi() % ids.size()]))
+		var rs := run.start_round()
+		for turn in 4:
+			var moves := rs.legal_moves()
+			if moves.is_empty() or rs.is_won() or rs.is_lost():
+				break
+			var m: Array = moves[rng.randi() % moves.size()]
+			var typed: Array[Placement] = []
+			typed.assign(m)
+			var before := rs.score
+			var result := run.play(typed)
+			if not result.valid:
+				continue
+			var chips := 0.0
+			var mult := 0.0
+			for st in result.steps:
+				match st["kind"]:
+					"chips": chips += float(st["amount"])
+					"mult": mult += float(st["amount"])
+					"xmult": mult *= float(st["amount"])
+				if st["kind"] in ["chips", "mult", "xmult"]:
+					assert_true(is_equal_approx(chips, float(st["chips"])) and is_equal_approx(mult, float(st["mult"])),
+							"paso %s acumula mal (%s)" % [st["source"], run.seed_text])
+			assert_true(is_equal_approx(chips, result.chips) and is_equal_approx(mult, result.mult),
+					"el desglose no llega al resultado final")
+			assert_eq(result.total, int(floor(result.chips * result.mult)))
+			assert_eq(rs.score - before, result.total)
