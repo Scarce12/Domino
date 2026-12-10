@@ -79,6 +79,7 @@ func preview(placements: Array[Placement]) -> PlayResult:
 		"amuleto_count": amuletos.filter(func(a): return not a.hidden).size(),
 		"distinct_jugadas": _distinct_jugadas(),
 		"bonus_xmult": bonus_xmult,
+		"max_tiles": max_tiles,
 	}
 	var result := Scoring.evaluate(chain, placements, levels, amuletos, extra, max_tiles, capo)
 	if result.valid and capo:

@@ -933,5 +933,261 @@ static func _draw2(id: String, img: Image) -> bool:
 			_px(img, 20, 10, Pal.GRAY_LIGHT)
 			_px(img, 11, 16, Pal.GOLD_LIGHT)
 		_:
+			return _draw3(id, img)
+	return true
+
+
+## Fase 7: amuletos nuevos.
+static func _draw3(id: String, img: Image) -> bool:
+	match id:
+		"la_picada":
+			_ellipse(img, 12, 16, 10, 5, Pal.WOOD_LIGHT)
+			_ellipse(img, 12, 15, 9, 4, Pal.WOOD_SHINE)
+			_rect(img, 5, 11, 5, 4, Color("f2d36b"))
+			_circle(img, 13, 13, 2.5, Color("c0392b"))
+			_px(img, 12, 12, Color("f3c1b5"))
+			_rect(img, 16, 12, 4, 3, Color("e9c46a"))
+			_circle(img, 9, 16, 1.5, Color("4a7a2a"))
+		"fernet":
+			_rect(img, 7, 5, 10, 17, Color("3a1a0e"))
+			_rect(img, 8, 6, 8, 5, Color("e8d9c0"))
+			_rect(img, 8, 11, 8, 10, Color("5a2a14"))
+			_rect(img, 9, 7, 2, 12, Color(1, 1, 1, 0.25))
+			for x in [9, 12, 14]:
+				_px(img, x, 8, Pal.WHITE)
+			_rect(img, 6, 22, 12, 1, Pal.GRAY_LIGHT)
+		"el_cero":
+			_ring(img, 12, 12, 9, Pal.CHALK)
+			_ring(img, 12, 12, 8, Pal.CHALK)
+			_line(img, 6, 18, 18, 6, Pal.MULT, 2)
+		"dos_por_dos":
+			_domino(img, 3, 4, 2, 2)
+			_domino(img, 13, 5, 2, 2)
+			_text(img, 9, 19, "x", Pal.GOLD)
+		"el_impar":
+			_domino(img, 8, 4, 2, 1)
+			_text(img, 2, 2, "1", Pal.MULT_LIGHT)
+			_text(img, 18, 17, "3", Pal.MULT_LIGHT)
+		"el_par":
+			_domino(img, 8, 4, 3, 3)
+			_text(img, 2, 2, "2", Pal.CHIPS_LIGHT)
+			_text(img, 18, 17, "4", Pal.CHIPS_LIGHT)
+		"la_birome":
+			_line(img, 4, 20, 18, 4, Color("2f5fd6"), 3)
+			_line(img, 16, 6, 19, 3, Pal.WHITE, 2)
+			_line(img, 3, 21, 5, 19, Pal.INK, 1)
+			_px(img, 2, 22, Color("1a3a8a"))
+		"el_sifon":
+			_rect(img, 7, 8, 10, 14, Color("7fd4e6"))
+			_rect(img, 8, 9, 3, 12, Color(1, 1, 1, 0.45))
+			_rect(img, 9, 3, 6, 5, Pal.GRAY_LIGHT)
+			_rect(img, 15, 4, 5, 2, Pal.GRAY)
+			_px(img, 21, 6, Color("7fd4e6"))
+			_px(img, 21, 8, Color("7fd4e6"))
+		"la_grandota":
+			_domino(img, 8, 4, 6, 5)
+			_rect(img, 3, 3, 2, 5, Pal.GOLD)
+			_rect(img, 2, 4, 4, 1, Pal.GOLD)
+			_rect(img, 19, 16, 2, 5, Pal.GOLD)
+			_rect(img, 18, 18, 4, 1, Pal.GOLD)
+		"la_chiquita":
+			_domino(img, 8, 6, 1, 2)
+			_circle(img, 5, 5, 2, Pal.NEON_PINK)
+			_circle(img, 19, 5, 2, Pal.NEON_PINK)
+			_px(img, 5, 5, Pal.WHITE)
+		"el_madrugador":
+			_circle(img, 12, 17, 7, Color("f7b733"))
+			_rect(img, 2, 17, 20, 6, Pal.FELT_DARK)
+			for a in [[12, 3, 12, 7], [4, 9, 7, 11], [20, 9, 17, 11]]:
+				_line(img, a[0], a[1], a[2], a[3], Pal.GOLD_LIGHT)
+			_rect(img, 2, 17, 20, 1, Pal.GOLD)
+		"el_trasnochado":
+			_circle(img, 12, 12, 9, Color("2a2a5a"))
+			_circle(img, 15, 9, 6, Color("2a2a5a").darkened(0.6))
+			_circle(img, 9, 12, 5, Color("f3e6a8"))
+			_circle(img, 11, 10, 4, Color("2a2a5a"))
+			_px(img, 17, 16, Pal.WHITE)
+			_px(img, 19, 6, Pal.WHITE)
+		"la_libreta":
+			_rect(img, 5, 3, 14, 19, Color("e8d9b0"))
+			_rect(img, 5, 3, 3, 19, Color("b5432f"))
+			for y in [7, 10, 13, 16]:
+				_rect(img, 9, y, 8, 1, Color("6a8aa8"))
+			_text(img, 10, 6, "4", Pal.INK)
+		"la_propina":
+			_ellipse(img, 12, 17, 9, 4, Pal.GOLD_DARK)
+			_ellipse(img, 12, 16, 8, 3, Pal.GOLD)
+			_circle(img, 12, 10, 5, Pal.GOLD)
+			_ring(img, 12, 10, 5, Pal.GOLD_DARK)
+			_text(img, 11, 8, "$", Pal.GOLD_DARK)
+		"el_espejito":
+			_ellipse(img, 12, 10, 7, 8, Pal.GOLD)
+			_ellipse(img, 12, 10, 5, 6, Color("bfe6f2"))
+			_line(img, 9, 8, 12, 5, Pal.WHITE)
+			_rect(img, 11, 18, 2, 5, Pal.GOLD_DARK)
+		"el_siete":
+			_rect(img, 4, 4, 16, 16, Pal.MULT)
+			_text(img, 9, 6, "7", Pal.GOLD_LIGHT, 2)
+			_rect(img, 4, 4, 16, 1, Pal.MULT_LIGHT)
+		"la_balanza":
+			_rect(img, 11, 4, 2, 16, Pal.GOLD_DARK)
+			_rect(img, 3, 6, 18, 1, Pal.GOLD)
+			_ellipse(img, 6, 13, 4, 2, Pal.GOLD)
+			_ellipse(img, 18, 13, 4, 2, Pal.GOLD)
+			_line(img, 3, 7, 4, 12, Pal.GOLD_DARK)
+			_line(img, 21, 7, 20, 12, Pal.GOLD_DARK)
+			_rect(img, 7, 20, 10, 2, Pal.GOLD)
+		"el_arquitecto":
+			_rect(img, 3, 19, 18, 3, Pal.WOOD)
+			for i in 4:
+				_rect(img, 4 + i * 4, 15 - i * 3, 4, 4 + i * 3, [Pal.IVORY, Pal.IVORY_SHADE][i % 2])
+			_line(img, 3, 3, 20, 3, Pal.GOLD, 1)
+			_line(img, 3, 3, 3, 8, Pal.GOLD, 1)
+		"el_cartero":
+			_rect(img, 3, 7, 18, 12, Pal.IVORY)
+			_poly(img, [[3, 7], [12, 14], [21, 7]], Pal.IVORY_SHADE)
+			_circle(img, 12, 13, 2, Pal.MULT)
+			_rect(img, 16, 9, 3, 3, Pal.CHIPS)
+		"el_recaudador":
+			_rect(img, 5, 6, 14, 14, Color("5a3a22"))
+			_rect(img, 5, 6, 14, 3, Color("7a5232"))
+			_rect(img, 10, 2, 4, 5, Color("5a3a22"))
+			_text(img, 9, 11, "$", Pal.GOLD_LIGHT)
+		"el_equilibrista":
+			_line(img, 2, 15, 21, 15, Pal.GRAY_LIGHT)
+			_circle(img, 12, 8, 2.5, SKIN)
+			_rect(img, 11, 10, 2, 5, Pal.MULT)
+			_line(img, 6, 11, 18, 11, Pal.WOOD_LIGHT)
+			_text(img, 3, 17, "3", Pal.CHIPS_LIGHT)
+			_text(img, 17, 17, "4", Pal.CHIPS_LIGHT)
+		"la_brujula":
+			_circle(img, 12, 12, 9, Pal.GOLD)
+			_circle(img, 12, 12, 7.5, Pal.IVORY)
+			_poly(img, [[4, 12], [12, 10], [12, 14]], Pal.MULT)
+			_poly(img, [[20, 12], [12, 10], [12, 14]], Pal.GRAY)
+			_px(img, 12, 12, Pal.INK)
+		"el_carpintero":
+			_line(img, 5, 19, 15, 9, Pal.WOOD_LIGHT, 2)
+			_rect(img, 13, 4, 8, 6, Pal.GRAY_LIGHT)
+			_rect(img, 13, 4, 8, 2, Pal.WHITE)
+			_domino(img, 2, 3, 4, 4)
+		"cartas_marcadas":
+			_rect(img, 3, 5, 11, 15, Pal.IVORY)
+			_rect(img, 10, 3, 11, 15, Pal.WHITE)
+			_text(img, 13, 7, "5", Pal.MULT)
+			_px(img, 19, 4, Pal.MULT)
+			_px(img, 18, 5, Pal.MULT)
+			_px(img, 4, 18, Pal.MULT)
+		"las_mellizas":
+			_circle(img, 7, 9, 4, SKIN)
+			_circle(img, 17, 9, 4, SKIN)
+			_rect(img, 3, 5, 8, 2, Pal.GOLD)
+			_rect(img, 13, 5, 8, 2, Pal.GOLD)
+			_rect(img, 4, 14, 6, 8, Pal.NEON_PINK)
+			_rect(img, 14, 14, 6, 8, Pal.NEON_PINK)
+			_px(img, 6, 9, Pal.INK)
+			_px(img, 16, 9, Pal.INK)
+		"el_metronomo":
+			_poly(img, [[6, 22], [10, 2], [14, 2], [18, 22]], Pal.WOOD)
+			_poly(img, [[8, 20], [11, 5], [13, 5], [16, 20]], Pal.WOOD_LIGHT)
+			_line(img, 12, 19, 17, 5, Pal.GOLD, 1)
+			_rect(img, 15, 9, 3, 2, Pal.GOLD_LIGHT)
+		"el_pulpo":
+			_ellipse(img, 12, 8, 7, 6, Color("c0507a"))
+			for x in [5, 9, 13, 17]:
+				_line(img, x + 1, 13, x, 21, Color("a03a62"), 2)
+			_px(img, 9, 8, Pal.WHITE)
+			_px(img, 15, 8, Pal.WHITE)
+			_px(img, 9, 9, Pal.INK)
+			_px(img, 15, 9, Pal.INK)
+		"el_buzo":
+			_circle(img, 12, 11, 8, Pal.GOLD_DARK)
+			_circle(img, 12, 11, 5, Color("6fc3d8"))
+			_line(img, 9, 9, 11, 7, Pal.WHITE)
+			_rect(img, 6, 19, 12, 3, Pal.GOLD_DARK)
+			_circle(img, 20, 4, 1.5, Color("bfe6f2"))
+			_circle(img, 21, 8, 1, Color("bfe6f2"))
+		"el_cazador":
+			_ring(img, 12, 12, 8, Pal.MULT)
+			_ring(img, 12, 12, 4, Pal.MULT)
+			_line(img, 12, 2, 12, 22, Pal.INK)
+			_line(img, 2, 12, 22, 12, Pal.INK)
+			_px(img, 12, 12, Pal.GOLD_LIGHT)
+		"el_relojero":
+			_circle(img, 12, 13, 8, Pal.GOLD)
+			_circle(img, 12, 13, 6.5, Pal.IVORY)
+			_line(img, 12, 13, 12, 8, Pal.INK)
+			_line(img, 12, 13, 16, 15, Pal.INK)
+			_rect(img, 10, 2, 4, 3, Pal.GOLD_DARK)
+			_circle(img, 19, 6, 2, Pal.GRAY_LIGHT)
+		"el_sastre":
+			_line(img, 4, 20, 20, 4, Pal.GRAY_LIGHT, 2)
+			_ring(img, 18, 6, 2, Pal.GRAY_LIGHT)
+			_line(img, 6, 6, 19, 19, Color("bfe6f2"), 1)
+			_poly(img, [[3, 16], [8, 21], [3, 21]], Color("bfe6f2"))
+		"el_herrero":
+			_rect(img, 4, 15, 16, 4, Pal.GRAY_DARK)
+			_rect(img, 7, 19, 10, 3, Pal.GRAY_DARK)
+			_rect(img, 2, 15, 4, 2, Pal.GRAY_DARK)
+			_rect(img, 10, 4, 10, 5, Pal.GRAY)
+			_line(img, 8, 13, 15, 8, Pal.WOOD_LIGHT, 2)
+			_px(img, 4, 12, Pal.ORANGE)
+			_px(img, 6, 11, Pal.GOLD_LIGHT)
+		"la_vidente":
+			_ellipse(img, 12, 19, 8, 3, Pal.WOOD)
+			_circle(img, 12, 11, 7, Color("8a6ad8"))
+			_circle(img, 12, 11, 4, Color("c4b0ff"))
+			_px(img, 10, 8, Pal.WHITE)
+			_px(img, 11, 8, Pal.WHITE)
+			_px(img, 15, 13, Color("e9e0ff"))
+		"el_domador":
+			_line(img, 4, 20, 10, 8, Pal.WOOD, 2)
+			_line(img, 10, 8, 20, 4, Pal.MULT_DARK, 1)
+			_line(img, 20, 4, 21, 12, Pal.MULT_DARK, 1)
+			_rect(img, 13, 14, 8, 8, Pal.GOLD)
+			_poly(img, [[13, 14], [15, 11], [17, 14], [19, 11], [21, 14]], Pal.GOLD)
+		"a_todo_o_nada":
+			_rect(img, 4, 4, 7, 7, Pal.WHITE)
+			_rect(img, 13, 13, 7, 7, Pal.WHITE)
+			_px(img, 7, 7, Pal.INK)
+			for p in [[14, 14], [18, 14], [16, 16], [14, 18], [18, 18]]:
+				_px(img, p[0], p[1], Pal.INK)
+			_text(img, 14, 3, "0", Pal.MULT_LIGHT)
+		"el_mago":
+			_poly(img, [[6, 14], [12, 1], [18, 14]], Color("3a2a8a"))
+			_rect(img, 3, 14, 18, 3, Color("3a2a8a"))
+			_px(img, 11, 7, Pal.GOLD_LIGHT)
+			_px(img, 14, 10, Pal.GOLD_LIGHT)
+			_poly(img, [[8, 23], [10, 18], [12, 21], [14, 17], [16, 23]], Pal.ORANGE)
+			_px(img, 12, 22, Pal.GOLD_LIGHT)
+		"el_rey_de_copas":
+			_poly(img, [[6, 4], [18, 4], [16, 12], [8, 12]], Pal.GOLD)
+			_rect(img, 11, 12, 2, 6, Pal.GOLD_DARK)
+			_rect(img, 7, 18, 10, 3, Pal.GOLD)
+			_rect(img, 7, 5, 10, 2, Pal.MULT)
+			_px(img, 9, 8, Pal.GOLD_LIGHT)
+			_poly(img, [[8, 2], [10, 0], [12, 2], [14, 0], [16, 2]], Pal.GOLD_LIGHT)
+		"la_reina_de_espadas":
+			_line(img, 12, 2, 12, 17, Pal.GRAY_LIGHT, 2)
+			_rect(img, 7, 16, 10, 2, Pal.GOLD)
+			_rect(img, 11, 18, 2, 4, Pal.WOOD)
+			_poly(img, [[5, 6], [8, 2], [10, 5], [12, 1], [14, 5], [16, 2], [19, 6]], Pal.GOLD)
+			_px(img, 12, 3, Pal.MULT)
+		"el_diablo":
+			_circle(img, 12, 13, 8, Pal.MULT)
+			_poly(img, [[4, 9], [5, 1], [9, 7]], Pal.MULT_DARK)
+			_poly(img, [[20, 9], [19, 1], [15, 7]], Pal.MULT_DARK)
+			_rect(img, 8, 11, 3, 2, Pal.GOLD_LIGHT)
+			_rect(img, 14, 11, 3, 2, Pal.GOLD_LIGHT)
+			_line(img, 8, 17, 16, 17, Pal.INK)
+			_px(img, 9, 16, Pal.INK)
+			_px(img, 15, 16, Pal.INK)
+		"la_virgen":
+			_ring(img, 12, 7, 6, Pal.GOLD_LIGHT)
+			_circle(img, 12, 8, 3.5, SKIN)
+			_poly(img, [[12, 5], [5, 22], [19, 22]], Color("4a7ad8"))
+			_poly(img, [[12, 9], [9, 22], [15, 22]], Pal.WHITE)
+			_rect(img, 10, 5, 4, 1, Color("4a7ad8"))
+		_:
 			return false
 	return true
