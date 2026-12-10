@@ -8,6 +8,8 @@ const CRT_SHADER := preload("res://assets/shaders/crt.gdshader")
 var run: RunState
 var _stage: Control
 const DISSOLVE := preload("res://assets/shaders/dissolve.gdshader")
+var _logo_letters: Array[Label] = []
+var _logo_time := 0.0
 var _screen: Control
 var _overlay: Control
 var _crt: ColorRect
@@ -67,6 +69,20 @@ func shake(strength: float, duration: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _logo_letters.is_empty() and is_instance_valid(_logo_letters[0]):
+		_logo_time += delta
+		# El ancho real de cada letra se conoce recién cuando el tema ya se aplicó: se acomoda cada cuadro
+		var total := 0.0
+		for letter in _logo_letters:
+			total += letter.size.x * 2.0
+		var x := 320.0 - total / 2.0
+		for i in _logo_letters.size():
+			var letter := _logo_letters[i]
+			letter.position = Vector2(roundf(x), roundf(6.0 + sin(_logo_time * 2.4 - i * 0.55) * 4.0))
+			x += letter.size.x * 2.0
+			var phase := fmod(_logo_time, 4.5) * 5.0 - i * 0.6
+			var glow := clampf(1.0 - absf(phase - 1.0), 0.0, 1.0)
+			letter.modulate = Color.WHITE.lerp(Color(1.7, 1.7, 1.5), glow)
 	if _shake_time > 0.0:
 		_shake_time -= delta
 		var s := _shake_strength * clampf(_shake_time / 0.25, 0.0, 1.0)
@@ -153,20 +169,20 @@ func _show_title() -> void:
 	var logo_holder := Control.new()
 	logo_holder.custom_minimum_size = Vector2(0, 72)
 	v.add_child(logo_holder)
-	var logo := UI.label("DOMINOOM", UI.BIG, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
-	logo.add_theme_color_override("font_outline_color", Pal.MULT_DARK)
-	logo.add_theme_constant_override("outline_size", 4)
-	logo.add_theme_color_override("font_shadow_color", Pal.INK)
-	logo.add_theme_constant_override("shadow_offset_x", 2)
-	logo.add_theme_constant_override("shadow_offset_y", 2)
-	logo_holder.add_child(logo)
-	logo.reset_size()
-	logo.scale = Vector2(2, 2)
-	logo.position = Vector2(roundf(320 - logo.size.x), 4)
-	logo.pivot_offset = logo.size / 2.0
-	var tw := logo.create_tween().set_loops()
-	tw.tween_property(logo, "position:y", 0.0, 1.4).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(logo, "position:y", 6.0, 1.4).set_trans(Tween.TRANS_SINE)
+	# Logo letra por letra: ondula como una ola y un brillo lo recorre cada tanto (ver _process)
+	_logo_letters.clear()
+	_logo_time = 0.0
+	for ch in "DOMINOOM":
+		var letter := UI.label(ch, UI.BIG, Pal.GOLD_LIGHT)
+		letter.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		letter.add_theme_color_override("font_outline_color", Pal.MULT_DARK)
+		letter.add_theme_constant_override("outline_size", 4)
+		letter.add_theme_color_override("font_shadow_color", Pal.INK)
+		letter.add_theme_constant_override("shadow_offset_x", 2)
+		letter.add_theme_constant_override("shadow_offset_y", 2)
+		logo_holder.add_child(letter)
+		letter.scale = Vector2(2, 2)
+		_logo_letters.append(letter)
 	v.add_child(UI.label("dominó, apuestas y humo - un roguelite de fichas", UI.SMALL, Pal.CHALK_DIM,
 			HORIZONTAL_ALIGNMENT_CENTER))
 
@@ -493,7 +509,8 @@ func _show_end() -> void:
 		["Mejor jugada", UI.format_number(run.best_play)],
 		["Amuletos", str(run.amuletos.size())],
 		["Fichas en la colección", str(run.collection.size())],
-		["Juego y apuesta", "%s - %s" % [Juegos.DEFS[run.juego]["name"], Apuestas.display_name(run.apuesta)]],
+		["Juego inicial", Juegos.DEFS[run.juego]["name"]],
+		["Apuesta", Apuestas.display_name(run.apuesta)],
 		["Semilla", run.seed_text],
 	]
 	for id in unlocked:

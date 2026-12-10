@@ -676,6 +676,9 @@ func _play() -> void:
 		_msg(result.error, true)
 		Sfx.play("error")
 		return
+	# Récord personal: solo cuenta si ya había un récord anterior (no en la primera jugada de la vida)
+	var old_best := int(Profile.stats.get("best_play", 0))
+	var record := old_best > 0 and result.total > old_best
 	Profile.on_play(result, rs)
 	Tips.close(get_tree())
 	staged.clear()
@@ -696,6 +699,8 @@ func _play() -> void:
 				Fx.burst(fx_layer, v.get_global_rect().get_center(), Pal.IVORY, 6, 40))
 	await _wait(0.3 + placements.size() * 0.07)
 	await _animate(result, placements, score_before)
+	if record:
+		_record(result.total)
 	busy = false
 	_refresh()
 	_deal_in()
@@ -791,6 +796,27 @@ func _animate(result: PlayResult, placements: Array[Placement], score_before: in
 
 
 ## El momento en que una jugada supera el objetivo.
+## Cartel de récord personal (la mejor jugada de todas tus partidas).
+func _record(total: int) -> void:
+	Sfx.play("money", 1.3)
+	var pos := chain_view.get_global_rect().get_center() + Vector2(0, -44)
+	var l := UI.label(Lang.t("¡NUEVO RÉCORD! %s") % UI.format_number(total), UI.BIG, Pal.GOLD_LIGHT,
+			HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_color_override("font_outline_color", Pal.MULT_DARK)
+	l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(l)
+	l.reset_size()
+	l.global_position = (pos - l.size / 2.0).round()
+	l.pivot_offset = l.size / 2.0
+	UI.pop(l, 1.5, 0.3)
+	var tw := l.create_tween()
+	tw.tween_interval(Settings.t(1.3))
+	tw.tween_property(l, "modulate:a", 0.0, Settings.t(0.4))
+	tw.tween_callback(l.queue_free)
+	Fx.burst(fx_layer, pos, Pal.GOLD_LIGHT, 20, 110)
+
+
 func _boom() -> void:
 	Sfx.play("boom")
 	Fx.shake(6.0, 0.45)

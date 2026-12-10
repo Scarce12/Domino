@@ -58,6 +58,7 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 - [x] Traducciones: inglés y portugués (Brasil). Chino: necesita una fuente pixel con CJK (pendiente)
 - [x] Mando y Steam Deck: cursor virtual (stick, A, X, Y, B, LB/RB)
 - [x] Builds de Windows (juego y demo) con `tools/exportar.bat`
+- [x] Consejos para la primera partida (se pueden volver a ver desde Opciones), transición con tramado entre pantallas, logo animado y cartel de récord personal
 - [ ] Balance fino con datos de playtesters reales
 - [ ] **(vos)** Probar en una Steam Deck real
 
