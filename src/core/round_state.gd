@@ -13,6 +13,8 @@ var chain := Chain.new()
 var target: int
 var score: int = 0
 var money_earned: int = 0
+## Dinero de la run al empezar la ronda (para amuletos que dependen del dinero).
+var base_money: int = 0
 var turns_left: int = TURNS
 var discards_left: int = DISCARDS
 var levels: Dictionary = {}
@@ -39,7 +41,12 @@ func preview(placements: Array[Placement]) -> PlayResult:
 	for p in placements:
 		if not hand.has(p.tile):
 			return PlayResult.invalid("%s no está en tu mano." % p.tile)
-	return Scoring.evaluate(chain, placements, levels, amuletos)
+	var extra := {
+		"turns_left": turns_left,
+		"is_last_turn": turns_left == 1,
+		"money": base_money + money_earned,
+	}
+	return Scoring.evaluate(chain, placements, levels, amuletos, extra)
 
 
 func play(placements: Array[Placement]) -> PlayResult:
@@ -74,6 +81,10 @@ func discard(tiles: Array[Tile]) -> bool:
 func pass_turn() -> void:
 	if turns_left > 0:
 		turns_left -= 1
+
+
+func legal_moves() -> Array:
+	return Moves.enumerate(chain, hand, Scoring.MAX_TILES_PER_PLAY)
 
 
 func has_legal_play() -> bool:

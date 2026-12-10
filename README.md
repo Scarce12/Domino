@@ -1,4 +1,4 @@
-# Dominó Roguelite (nombre provisorio)
+# Dominoom
 
 Roguelite de construcción de mazo con fichas de dominó. Hecho en Godot 4.7.
 

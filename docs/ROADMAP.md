@@ -2,7 +2,7 @@
 
 Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanza hasta cumplirla.
 
-## Fase 0 — Preproducción (2 semanas) ← ESTAMOS ACÁ
+## Fase 0 — Preproducción (2 semanas) ✔
 
 - [x] Elegir concepto (Dominó roguelite)
 - [x] Instalar Godot 4.7.2 en `E:\tools\godot`
@@ -11,18 +11,19 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 - [x] Núcleo de reglas: ficha, pozo, cadena, jugadas, puntaje, ronda (con tests)
 - [ ] Probar las reglas en papel o en el prototipo: ¿la Capicúa se siente bien?
 - [ ] Decidir el límite de fichas por turno (2 o 3)
-- [ ] Shortlist de nombres y verificar disponibilidad
+- [x] Nombre: **Dominoom**
 
 **Puerta:** las reglas base se explican en 1 minuto y tienen sentido jugadas a mano.
 
-## Fase 1 — Prototipo feo (3–4 semanas)
+## Fase 1 — Prototipo feo (3–4 semanas) ← ESTAMOS ACÁ
 
-- [ ] Pantalla de ronda: mano, mesa, seleccionar y colocar fichas, preview de la jugada
-- [ ] Contador animado de Fichas × Mult (versión básica)
-- [ ] Rondas encadenadas: 3 rivales por mesa, 8 mesas
-- [ ] Tienda mínima con 10 amuletos
-- [ ] Pantallas de victoria y derrota
-- [ ] Simulador v0: un bot simple juega 1.000 runs y reporta en qué mesa pierde
+- [x] Pantalla de ronda: mano, mesa, seleccionar y colocar fichas, preview de la jugada
+- [x] Contador animado de Fichas × Mult (versión básica)
+- [x] Rondas encadenadas: 3 rivales por mesa, 8 mesas
+- [x] Tienda mínima: 11 amuletos y tizas, vender y barajar
+- [x] Pantallas de cobro, victoria y derrota (con semilla repetible)
+- [x] Simulador v0 (`tools/simular.bat`): un bot codicioso juega N runs y reporta dónde pierde
+- [ ] Playtest del usuario: ¿3 fichas por turno se siente bien? ¿la dificultad?
 
 **Puerta:** ¿es divertido 10 minutos con cuadrados grises? Si no, se corrige antes de seguir.
 

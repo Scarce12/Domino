@@ -6,6 +6,7 @@ const SUITES := [
 	"res://tests/test_core.gd",
 	"res://tests/test_scoring.gd",
 	"res://tests/test_round.gd",
+	"res://tests/test_run.gd",
 ]
 
 

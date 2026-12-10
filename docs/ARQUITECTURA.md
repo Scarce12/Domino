@@ -58,4 +58,12 @@ E:\tools\godot\Godot_v4.7.2-stable_win64.exe --path E:\Game
 
 # Tests
 E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path E:\Game --script res://tests/run_tests.gd
+
+# Simulador de balance (200 runs): también tools\simular.bat
+E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path E:\Game --script res://tools/simulate.gd -- 200
+
+# Recorrido automático que guarda capturas de todas las pantallas
+E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --path E:\Game --script res://tools/tour.gd -- E:/Game/build/tour
 ```
+
+Atajos en `tools/`: `abrir_editor.bat`, `correr_tests.bat`, `simular.bat`.

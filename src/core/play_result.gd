@@ -14,6 +14,8 @@ var chain_after: Chain
 ## Cada paso: { "source": String, "kind": "chips"|"mult"|"xmult"|"money", "amount": float,
 ##              "chips": float, "mult": float }  (chips/mult = valores acumulados tras el paso)
 var steps: Array[Dictionary] = []
+## Índice (en placements) de la ficha que se está puntuando, o -1. Se copia a cada paso como "tile".
+var current_tile: int = -1
 
 
 func add_chips(source: String, amount: float) -> void:
@@ -37,7 +39,8 @@ func add_money(source: String, amount: int) -> void:
 
 
 func _log(source: String, kind: String, amount: float) -> void:
-	steps.append({"source": source, "kind": kind, "amount": amount, "chips": chips, "mult": mult})
+	steps.append({"source": source, "kind": kind, "amount": amount, "chips": chips, "mult": mult,
+			"tile": current_tile})
 
 
 static func invalid(message: String) -> PlayResult:

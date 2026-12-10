@@ -34,7 +34,8 @@ const MAX_TILES_PER_PLAY := 3
 
 ## Evalúa un turno sin modificar `chain`. `levels`: Jugada -> nivel (por defecto 1).
 static func evaluate(chain: Chain, placements: Array[Placement], levels: Dictionary = {},
-		amuletos: Array[Amuleto] = [], max_tiles: int = MAX_TILES_PER_PLAY) -> PlayResult:
+		amuletos: Array[Amuleto] = [], extra: Dictionary = {},
+		max_tiles: int = MAX_TILES_PER_PLAY) -> PlayResult:
 	if placements.is_empty():
 		return PlayResult.invalid("Elegí al menos una ficha.")
 	if placements.size() > max_tiles:
@@ -58,19 +59,22 @@ static func evaluate(chain: Chain, placements: Array[Placement], levels: Diction
 	result.jugada = jugada
 	result.chain_after = after
 
-	var ctx := {"chain_before": chain, "placements": placements, "jugada": jugada}
+	var ctx := extra.duplicate()
+	ctx.merge({"chain_before": chain, "placements": placements, "jugada": jugada}, true)
 	var base: Array = BASE[jugada]
 	var level: int = levels.get(jugada, 1)
 	var label: String = NAMES[jugada]
 	result.add_chips(label, base[0] + base[2] * (level - 1))
 	result.add_mult(label, base[1] + base[3] * (level - 1))
 
-	for p in placements:
-		var tile := p.tile
+	for i in placements.size():
+		var tile := placements[i].tile
+		result.current_tile = i
 		result.add_chips(str(tile), tile.pips())
 		_apply_enhancement(result, tile)
 		for am in amuletos:
 			am.on_tile_scored(result, tile, ctx)
+	result.current_tile = -1
 
 	for am in amuletos:
 		am.on_play_scored(result, ctx)

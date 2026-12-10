@@ -1,4 +1,4 @@
-# Documento de Diseño — Dominó Roguelite (nombre provisorio)
+# Documento de Diseño — Dominoom
 
 > Versión 0.1 · Fase 0 (preproducción) · Todo número de este documento es **inicial** y se ajusta con el simulador de balance.
 
@@ -104,7 +104,8 @@ Cada jugada sube de nivel con **Tizas** (consumible): +fichas y +mult por nivel.
 
 ## 5. Progresión y dificultad
 
-- **Objetivos por mesa** (iniciales): 200 · 500 · 1.200 · 2.800 · 6.000 · 12.000 · 22.000 · 40.000.
+- **Objetivos por mesa** (calibrados con el simulador v0 en la fase 1): 300 · 800 · 1.800 · 3.500 · 6.500 · 11.000 · 17.000 · 26.000.
+  - Con estos valores, un bot que elige siempre la jugada de mayor puntaje inmediato gana el 2,7% de las runs y suele caer en la mesa 5. Se recalibran cuando haya más contenido.
   - El Parroquiano pide ×1, el Veterano ×1,5 y el Capo ×2.
 - **Curva deseada:** las mesas 1 y 2 se ganan aunque juegues mal. En la 4 necesitás una idea de build. En la 6 necesitás que la build funcione. La 8 exige una sinergia fuerte.
 - **Simulador:** un bot juega miles de runs sin interfaz para medir tasas de victoria por mesa y detectar amuletos rotos o inútiles.
@@ -142,17 +143,13 @@ Cada jugada sube de nivel con **Tizas** (consumible): +fichas y +mult por nivel.
 - **Idiomas:** español e inglés al lanzamiento; portugués (Brasil) y chino simplificado como objetivo.
 - **Arquitectura:** ver `docs/ARQUITECTURA.md`.
 
-## 8. Nombre (pendiente de decidir)
+## 8. Nombre: **Dominoom**
 
-Candidatos:
+Elegido por el usuario. "Capicúa" se descartó porque ya existe un juego con ese nombre en Steam.
 
-- **Capicúa.** Término de dominó, sonoro y fácil de recordar en cualquier idioma. Es el favorito.
-- **Boneyard / Bonepile.** En inglés, a las fichas se las llama "bones" y al pozo "boneyard".
-- **Tranque.**
-- **Doble Seis.**
-- **Ficha Maldita.**
-
-Antes de decidir hay que verificar que el nombre no esté tomado en Steam, ni en itch.io, ni como marca registrada.
+- Mezcla "dominó" con "boom" y "doom": combina la explosión de números con el tono de bar peligroso.
+- Funciona igual en español y en inglés.
+- Pendiente antes de la página de Steam: revisar itch.io, dominios y registros de marca.
 
 ## 9. Preguntas abiertas
 
