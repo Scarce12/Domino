@@ -79,7 +79,7 @@ Cada jugada sube de nivel con **Tizas** (consumible): +fichas y +mult por nivel.
 
 | Tipo | Qué hace | Cantidad |
 |---|---|---|
-| **Amuletos** | Modificadores permanentes (5 ranuras). Son el corazón de las sinergias | 70 (27 comunes, 24 poco comunes, 13 raros, 6 legendarios) |
+| **Amuletos** | Modificadores permanentes (5 ranuras). Son el corazón de las sinergias | 110 (31 se desbloquean con logros) |
 | **Estampitas** | Consumibles: mejoran, copian, cambian números o destruyen fichas; algunas actúan sobre la ronda (turno, descartes, x2) | 20 |
 | **Tizas** | Consumibles que suben el nivel de una jugada | 9 |
 | **Mejoras de ficha** | Dorada (+$3), Cristal (x1,5 Mult), Fuego (+4 Mult), Piedra (+30 Fichas) | 4 |
@@ -115,7 +115,7 @@ Tijera (se queman tus 4 fichas más bajas / −$3).
 
 - **Objetivos por mesa:** 300 · 800 · 1.800 · 3.500 · 6.500 · 11.000 · 17.000 · 26.000.
   - El Parroquiano pide ×1, el Veterano ×1,5 y el Capo ×1,75 (×1,5–1,6 para los Capos de regla más dura).
-  - Con 70 amuletos y pactos, el bot del simulador (que solo elige la jugada de mayor puntaje inmediato) gana ~10% de las runs en la apuesta 1, con mediana en la mesa 6. Una persona que arma sinergias debería ganar bastante más.
+  - Con 110 amuletos, 28 Capos y pactos, el bot del simulador (que solo elige la jugada de mayor puntaje inmediato) gana ~6% de las runs en la apuesta 1, con mediana en la mesa 5. Al ganar la run se puede seguir en modo infinito (cada mesa pide x1,9). Una persona que arma sinergias debería ganar bastante más.
 - **Curva deseada:** las mesas 1 y 2 se ganan aunque juegues mal. En la 4 necesitás una idea de build. En la 6 necesitás que la build funcione. La 8 exige una sinergia fuerte.
 - **Simulador:** un bot juega cientos de runs sin interfaz para medir tasas de victoria por mesa, por Capo y por amuleto (`tools/simulate.gd -- runs semilla juego apuesta`).
 - **Metaprogresión:** se desbloquea contenido nuevo, no poder. Un jugador experto puede ganar una run desde la primera partida.

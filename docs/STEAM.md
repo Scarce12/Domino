@@ -79,11 +79,11 @@ Cada turno jugás hasta 3 fichas en los extremos de la mesa. Según cómo las ju
 — Pareja, Trío, Escalera, Capicúa, Capicúa Real — y cada jugada suma **Fichas × Mult**.
 Llegá al objetivo antes de quedarte sin turnos y pasá al siguiente rival.
 
-- **70 amuletos** que se combinan entre sí: dobles que puntúan dos veces, bolas de nieve de Mult,
+- **110 amuletos** que se combinan entre sí: dobles que puntúan dos veces, bolas de nieve de Mult,
   chanchitas de ahorro, una Fénix que te salva una vez.
-- **16 Capos**, uno por mesa, cada uno con una regla que rompe tu estrategia.
+- **28 Capos**, uno por mesa, cada uno con una regla que rompe tu estrategia.
 - **Pactos** con un desconocido después de cada Capo: siempre te dan algo, siempre te cobran algo.
-- **20 estampitas** para transformar tus fichas para siempre: doradas, de cristal, de fuego, de piedra.
+- **32 estampitas** para transformar tus fichas para siempre: doradas, de cristal, de fuego, de piedra.
 - **6 juegos iniciales**, incluido el Doble Nueve de 55 fichas, y **8 apuestas** de dificultad.
 - Pixel art de bar de los 70, jazz y tango sintetizados, y un ¡BOOM! cada vez que rompés el objetivo.
 - Partidas de 30–45 minutos. Semillas repetibles. Se juega con mouse o con mando (Steam Deck).
@@ -96,9 +96,9 @@ Each turn you play up to 3 tiles on the ends of the table. How you play them mak
 Trío, Escalera, Capicúa, Capicúa Real — and every hand scores **Chips × Mult**.
 Hit the target before you run out of turns and move on to the next rival.
 
-- **70 amulets** that feed off each other: doubles that score twice, snowballing Mult,
+- **110 amulets** that feed off each other: doubles that score twice, snowballing Mult,
   piggy banks, a Phoenix that saves you once.
-- **16 Capos**, one per table, each with a rule that breaks your strategy.
+- **28 Capos**, one per table, each with a rule that breaks your strategy.
 - **Pacts** with a stranger after every Capo: they always give, they always take.
 - **20 holy cards** that change your tiles forever: gold, glass, fire, stone.
 - **6 starting sets**, including the 55-tile Double Nine, and **8 difficulty stakes**.

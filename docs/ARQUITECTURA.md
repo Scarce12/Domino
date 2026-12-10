@@ -34,13 +34,13 @@ src/
     pactos.gd        12 pactos: se ofrecen al vencer a un Capo (ventaja + costo)
     juegos.gd        6 juegos iniciales (con qué fichas y ventajas empieza la run)
     apuestas.gd      8 niveles de dificultad acumulativos
-    logros.gd        20 logros (mismos ids que en Steamworks)
+    logros.gd        50 logros (mismos ids que en Steamworks)
     lang.gd          Traducciones: Lang.t("texto en español")
     amuleto.gd       Clase base de los amuletos (ganchos)
     capo.gd          Clase base de los jefes (ganchos)
     run_rng.gd       Semillas por flujo (pozo, tienda, capos, sobres)
   content/
-    amuletos/        Un script por amuleto (70)
+    amuletos/        Un script por amuleto (110)
     capos/           Un script por capo (16)
     catalog.gd       Índice de todo el contenido
   game/              Presentación

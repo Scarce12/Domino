@@ -38,8 +38,8 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 
 ## Fase 3 — Producción de contenido ✔ (lo que depende del código)
 
-- [x] 70 amuletos, 20 estampitas, 16 Capos, 12 pactos, 6 juegos iniciales, 8 apuestas
-- [x] Perfil con desbloqueos (juegos y apuestas) y 20 logros
+- [x] 110 amuletos, 32 estampitas, 28 Capos, 12 pactos, 6 juegos iniciales, 8 apuestas, modo infinito
+- [x] Perfil con desbloqueos (juegos, apuestas y 31 amuletos por logros), 50 logros y pantalla de Colección
 - [x] Música: 4 temas (bar, menú, tienda en bossa, Capo en tango) con fundido entre pantallas
 - [x] Rebalanceo con el simulador: el bot gana ~10 %, mediana mesa 6
 - [ ] **(vos)** Cuenta de Steamworks (USD 100) y página "Próximamente" — ver `docs/STEAM.md`
