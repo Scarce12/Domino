@@ -61,12 +61,32 @@ func show_chain(chain: Chain, ghost_tiles: Array = []) -> void:
 	if chain.is_empty():
 		return
 
-	var x := 0.0
+	# Orientación de cada ficha y su ancho
+	var entries: Array = []  # [tile, first_value, width]
 	var current := chain.left_end
 	for t in chain.tiles:
-		var is_double := t.is_double()
-		var view := TileView.new().setup(t, not is_double, current)
+		var w := TileView.SHORT if t.is_double() else TileView.LONG
+		entries.append([t, current, w])
 		current = t.other(current)
+	# Si no entra, se ocultan fichas del medio (solo importan los extremos) detrás de un "+N".
+	var available := size.x - 90.0
+	var hidden := 0
+	var marker_w := 30.0
+	while _total_width(entries, hidden, marker_w) > available and entries.size() - hidden > 4:
+		hidden += 1
+	var keep_left := (entries.size() - hidden) / 2
+	var x := 0.0
+	for i in entries.size():
+		if hidden > 0 and i >= keep_left and i < keep_left + hidden:
+			if i == keep_left:
+				var marker := UI.label("+%d" % hidden, UI.SMALL, Color(Pal.CHALK, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
+				marker.position = Vector2(x, -8)
+				marker.size = Vector2(marker_w, 16)
+				_row.add_child(marker)
+				x += marker_w + GAP
+			continue
+		var t: Tile = entries[i][0]
+		var view := TileView.new().setup(t, not t.is_double(), entries[i][1])
 		view.position = Vector2(x, -view.size.y / 2.0).round()
 		if ghost_tiles.has(t):
 			view.state = TileView.State.GHOST
@@ -74,13 +94,24 @@ func show_chain(chain: Chain, ghost_tiles: Array = []) -> void:
 		_views[t] = view
 		x += view.size.x + GAP
 	_width = x - GAP
-	var available := size.x - 90.0
-	var s := minf(1.0, available / _width)
-	_row.scale = Vector2(s, s)
-	_row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if s >= 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR
-	_row.position = Vector2(roundf((size.x - _width * s) / 2.0), roundf(size.y / 2.0))
+	_row.scale = Vector2.ONE
+	_row.position = Vector2(roundf((size.x - _width) / 2.0), roundf(size.y / 2.0))
 	_place_end(_left_end, chain.left_end, _row.position.x - 16)
-	_place_end(_right_end, chain.right_end, _row.position.x + _width * s + 16)
+	_place_end(_right_end, chain.right_end, _row.position.x + _width + 16)
+
+
+func _total_width(entries: Array, hidden: int, marker_w: float) -> float:
+	var w := 0.0
+	var count := 0
+	var keep_left := (entries.size() - hidden) / 2
+	for i in entries.size():
+		if hidden > 0 and i >= keep_left and i < keep_left + hidden:
+			continue
+		w += entries[i][2] + GAP
+		count += 1
+	if hidden > 0:
+		w += marker_w + GAP
+	return w - GAP
 
 
 func _place_end(l: Label, value: int, center_x: float) -> void:
@@ -103,7 +134,7 @@ func show_end_choice(visible_choice: bool) -> void:
 		_right_end.visible = not visible_choice
 	if not visible_choice:
 		return
-	var s := _row.scale.x
+	var s := 1.0
 	var mid_y := size.y / 2.0
 	_left_button.reset_size()
 	_right_button.reset_size()

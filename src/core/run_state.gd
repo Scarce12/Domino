@@ -35,6 +35,13 @@ var is_over := false
 var is_victory := false
 var rounds_won: int = 0
 var best_play: int = 0
+## Juego inicial, nivel de apuesta y pactos firmados.
+var juego: String = "clasico"
+var apuesta: int = 1
+var pactos: Array[String] = []
+## Estadísticas para el perfil.
+var max_money: int = 0
+var estampitas_used: int = 0
 
 
 func _init(p_seed: String, assign_capos: bool = true) -> void:
@@ -49,6 +56,53 @@ func _init(p_seed: String, assign_capos: bool = true) -> void:
 
 
 ## Semilla legible al azar (no determinista: solo para empezar runs nuevas).
+## Run nueva con juego inicial y apuesta.
+static func create(p_seed: String, p_juego: String = "clasico", p_apuesta: int = 1) -> RunState:
+	var run := RunState.new(p_seed)
+	run.juego = p_juego if Juegos.DEFS.has(p_juego) else "clasico"
+	run.apuesta = clampi(p_apuesta, 1, Apuestas.MAX)
+	Juegos.setup(run.juego, run)
+	return run
+
+
+## Efectos ocultos de la run (juego inicial, apuesta y pactos).
+func modifiers() -> Array[Amuleto]:
+	var out: Array[Amuleto] = []
+	out.append(Juegos.modifier(juego))
+	out.append_array(Apuestas.modifiers(apuesta))
+	for p in pactos:
+		out.append(Pactos.modifier(p))
+	return out
+
+
+## Amuletos más efectos ocultos: lo que participa del puntaje.
+func effects() -> Array[Amuleto]:
+	var out: Array[Amuleto] = amuletos.duplicate()
+	out.append_array(modifiers())
+	return out
+
+
+func max_amuletos() -> int:
+	var n := MAX_AMULETOS
+	for m in modifiers():
+		n += (m as RunModifier).amuleto_slots
+	return n
+
+
+func max_consumables() -> int:
+	var n := MAX_CONSUMABLES
+	for m in modifiers():
+		n += (m as RunModifier).consumable_slots
+	return n
+
+
+func target_factor() -> float:
+	var f := 1.0
+	for m in modifiers():
+		f *= (m as RunModifier).target
+	return f
+
+
 static func random_seed() -> String:
 	const CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 	var s := ""
@@ -77,12 +131,13 @@ func mesa_capo() -> Capo:
 
 
 func current_target() -> int:
-	return int(round(BASE_TARGETS[mesa - 1] * float(rival_info()["target_mult"])))
+	var capo_factor := mesa_capo().target_factor() if is_capo_round() else 1.0
+	return int(round(BASE_TARGETS[mesa - 1] * float(rival_info()["target_mult"]) * target_factor() * capo_factor))
 
 
 func start_round() -> RoundState:
 	var capo: Capo = mesa_capo() if is_capo_round() else null
-	current_round = RoundState.new(collection, rng.stream("pozo"), current_target(), levels, amuletos, capo)
+	current_round = RoundState.new(collection, rng.stream("pozo"), current_target(), levels, effects(), capo)
 	current_round.base_money = money
 	return current_round
 
@@ -96,29 +151,33 @@ func play(placements: Array[Placement]) -> PlayResult:
 
 func interest_cap() -> int:
 	var cap := INTEREST_MAX
-	for am in amuletos:
+	for am in effects():
 		cap += am.interest_cap_bonus()
-	return cap
+	return maxi(cap, 0)
 
 
 ## Llamar al ganar la ronda. Cobra las recompensas, avanza al siguiente rival y
 ## devuelve el detalle: [{ "label": String, "amount": int }].
 func cash_out() -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
-	lines.append({"label": "Venciste a %s" % rival_name(), "amount": rival_info()["reward"]})
+	var reward: int = rival_info()["reward"]
+	if apuesta >= 2 and rival == 0:
+		reward = 0
+	lines.append({"label": Lang.t("Venciste a %s") % rival_name(), "amount": reward})
 	if current_round.turns_left > 0:
-		lines.append({"label": "Turnos sin usar (%d)" % current_round.turns_left,
+		lines.append({"label": Lang.t("Turnos sin usar (%d)") % current_round.turns_left,
 				"amount": current_round.turns_left})
 	if current_round.money_earned != 0:
 		lines.append({"label": "Ganado en la mesa", "amount": current_round.money_earned})
-	for am in amuletos:
+	for am in effects():
 		lines.append_array(am.cash_out_lines(current_round))
 	var interest := mini(money / INTEREST_STEP, interest_cap())
 	if interest > 0:
-		lines.append({"label": "Interés ($1 cada $%d)" % INTEREST_STEP, "amount": interest})
+		lines.append({"label": Lang.t("Interés ($1 cada $%d)") % INTEREST_STEP, "amount": interest})
 	for line in lines:
 		money += line["amount"]
 	money = maxi(money, 0)
+	max_money = maxi(max_money, money)
 	rounds_won += 1
 	_advance()
 	return lines
@@ -140,12 +199,29 @@ func _advance() -> void:
 			is_victory = true
 
 
+## La Fénix: si la tenés, se quema y la ronda se vuelve a jugar.
+func try_revive() -> bool:
+	for i in amuletos.size():
+		if amuletos[i].id == "fenix":
+			amuletos.remove_at(i)
+			return true
+	return false
+
+
+## Descuento total sobre los precios de la tienda.
+func price_discount() -> int:
+	var d := 0
+	for am in effects():
+		d += am.price_discount()
+	return d
+
+
 func can_add_amuleto() -> bool:
-	return amuletos.size() < MAX_AMULETOS
+	return amuletos.size() < max_amuletos()
 
 
 func can_add_consumable() -> bool:
-	return consumables.size() < MAX_CONSUMABLES
+	return consumables.size() < max_consumables()
 
 
 func has_amuleto(id: String) -> bool:
@@ -156,11 +232,13 @@ func has_amuleto(id: String) -> bool:
 
 
 ## Usa la estampita número `index` sobre las fichas dadas. Devuelve "" o el motivo del error.
-func use_consumable(index: int, targets: Array[Tile]) -> String:
+func use_consumable(index: int, targets: Array[Tile], in_round: bool = true) -> String:
 	var id := consumables[index]
-	var err := Estampitas.apply(id, self, current_round, targets)
+	var err := Estampitas.apply(id, self, current_round if in_round else null, targets)
 	if err == "":
 		consumables.remove_at(index)
+		estampitas_used += 1
+		max_money = maxi(max_money, money)
 	return err
 
 
@@ -180,6 +258,8 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "seed": seed_text, "mesa": mesa, "rival": rival, "money": money,
 		"collection": tiles, "amuletos": ams, "consumables": consumables, "levels": lv,
 		"capos": capo_ids, "rng": rng.save_states(), "rounds_won": rounds_won, "best_play": best_play,
+		"juego": juego, "apuesta": apuesta, "pactos": pactos, "max_money": max_money,
+		"estampitas_used": estampitas_used,
 	}
 
 
@@ -206,4 +286,11 @@ static func from_dict(d: Dictionary) -> RunState:
 	run.rng.load_states(d["rng"])
 	run.rounds_won = int(d["rounds_won"])
 	run.best_play = int(d["best_play"])
+	run.juego = str(d.get("juego", "clasico"))
+	run.apuesta = int(d.get("apuesta", 1))
+	for p in d.get("pactos", []):
+		if Pactos.DEFS.has(p):
+			run.pactos.append(str(p))
+	run.max_money = int(d.get("max_money", 0))
+	run.estampitas_used = int(d.get("estampitas_used", 0))
 	return run

@@ -338,7 +338,201 @@ def make_music():
     print("música: %.1f s" % total)
 
 
+# ------------------------------------------------------------------ más temas
+
+def reed_note(freq, dur, vel=0.4):
+    """Bandoneón: dos lengüetas apenas desafinadas, armónicos pares e impares, vibrato lento."""
+    n = int(dur * MSR)
+    t = np.arange(n) / MSR
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.2 * t) * np.clip(t / 0.3, 0, 1)
+    x = np.zeros(n)
+    for detune in (1.0, 1.0035):
+        ph = 2 * np.pi * freq * detune * np.cumsum(vib) / MSR
+        for k in range(1, 9):
+            x += np.sin(k * ph) * (1.0 / k) * (0.6 if k % 2 == 0 else 1.0)
+    e = np.clip(t / 0.05, 0, 1) * np.clip((dur - t) / 0.08, 0, 1)
+    return lowpass_fast(x * e * vel * 0.35, 3800, MSR)
+
+
+def pad_note(freq, dur, vel=0.3):
+    n = int(dur * MSR)
+    t = np.arange(n) / MSR
+    x = sum(np.sin(2 * np.pi * freq * d * t) for d in (0.997, 1.0, 1.004)) / 3
+    x += 0.3 * np.sin(4 * np.pi * freq * t)
+    e = np.clip(t / 0.6, 0, 1) * np.clip((dur - t) / 0.8, 0, 1)
+    return x * e * vel
+
+
+def brush(dur=0.35, vel=0.5, lo=800, hi=5000):
+    bd = int(dur * MSR)
+    tt = np.arange(bd) / MSR
+    return bandpass(rng.uniform(-1, 1, bd), lo, hi, MSR) * np.clip(tt / 0.03, 0, 1) * np.exp(-tt / 0.12) * vel
+
+
+def hat(vel=0.2, decay=0.04):
+    rd = int(0.2 * MSR)
+    x = rng.uniform(-1, 1, rd)
+    return (x - lowpass_fast(x, 7000, MSR)) * np.exp(-np.arange(rd) / MSR / decay) * vel
+
+
+def kick(vel=0.55):
+    kd = int(0.3 * MSR)
+    tt = np.arange(kd) / MSR
+    return np.sin(2 * np.pi * np.cumsum(55 + 60 * np.exp(-tt / 0.03)) / MSR) * np.exp(-tt / 0.12) * vel
+
+
+def rim(vel=0.3):
+    d = int(0.08 * MSR)
+    tt = np.arange(d) / MSR
+    return (np.sin(2 * np.pi * 1700 * tt) * 0.6 + bandpass(rng.uniform(-1, 1, d), 2000, 6000, MSR)) * \
+        np.exp(-tt / 0.012) * vel
+
+
+def finish_loop(name, layers, n, total, vinyl=True, width=0.04):
+    """Mezcla las capas, cierra el loop sin costura y guarda en estéreo."""
+    mixed = sum(buf * gain for buf, gain, _ in layers)
+    tail = mixed[n:]
+    mixed = mixed[:n].copy()
+    mixed[: len(tail)] += tail
+    pan = np.zeros(n)
+    for buf, gain, side in layers:
+        if side:
+            body = buf[:n].copy()
+            body[: len(buf) - n] += buf[n:]
+            pan += body * gain * side
+    if vinyl:
+        hiss = lowpass_fast(rng.uniform(-1, 1, n), 4000, MSR) * 0.01
+        crackle = np.zeros(n)
+        idx = rng.integers(0, n, n // 3000)
+        crackle[idx] = rng.uniform(-0.2, 0.2, len(idx))
+        mixed = mixed + hiss + lowpass_fast(crackle, 6000, MSR)
+    mixed = np.tanh(mixed * 1.25) * 0.8
+    left = mixed + pan * width * 10
+    right = mixed - pan * width * 10
+    peak = max(np.max(np.abs(left)), np.max(np.abs(right)))
+    write(os.path.join(MUSIC_DIR, name + ".wav"), left / peak * 0.8, MSR, right / peak * 0.8)
+    print("%s: %.1f s" % (name, total))
+
+
+def make_menu():
+    """Menú: piano lento y soñador, colchón suave, casi sin batería."""
+    bpm = 68
+    beat = 60 / bpm
+    chords = [([53, 57, 60, 64], 41), ([52, 55, 59, 62], 40), ([50, 53, 57, 60, 64], 38), ([48, 52, 55, 59, 62], 36),
+              ([46, 50, 53, 57], 34), ([45, 48, 52, 55, 59], 33), ([50, 53, 57, 60], 38), ([43, 47, 50, 53, 57], 31)]
+    bars = 16
+    total = bars * 4 * beat
+    n = int(total * MSR)
+    keys, pad, bass, drums = (np.zeros(n + MSR * 4) for _ in range(4))
+    r = np.random.default_rng(7)
+    for bar in range(bars):
+        voicing, root = chords[bar % len(chords)]
+        t0 = bar * 4 * beat
+        for k, note in enumerate(voicing):
+            place(keys, ep_note(midi(note), 3.5 * beat, 0.32 * (0.8 if k else 1.0)), t0 + k * 0.05)
+            place(pad, pad_note(midi(note - 12 if k == 0 else note), 4.2 * beat, 0.18), t0)
+        # arpegio alto, suelto
+        arp = [voicing[i % len(voicing)] + 12 for i in (1, 2, 3, 2, 4, 3)]
+        for j, nn in enumerate(arp):
+            if r.random() < 0.75:
+                place(keys, ep_note(midi(nn), 1.0, 0.16), t0 + (1.0 + j * 0.5) * beat)
+        place(bass, bass_note(midi(root), 2.5 * beat, 0.55), t0)
+        place(bass, bass_note(midi(root + 7), 1.5 * beat, 0.4), t0 + 2.5 * beat)
+        for b in (1, 3):
+            place(drums, brush(0.5, 0.18, 600, 3500), t0 + b * beat)
+    keys = lowpass_fast(keys, 2800, MSR)
+    finish_loop("menu_loop", [(keys, 0.34, 1), (pad, 0.25, -1), (bass, 0.38, 0), (drums, 0.35, 0)], n, total)
+
+
+def make_shop():
+    """Tienda: bossa nova liviana (corcheas parejas), guitarra de piano eléctrico y rim."""
+    bpm = 104
+    beat = 60 / bpm
+    chords = [([50, 53, 57, 60, 64], 38), ([53, 55, 59, 64], 43), ([52, 55, 59, 62], 36), ([49, 55, 58, 61], 45),
+              ([50, 53, 57, 60, 64], 38), ([53, 55, 59, 64], 43), ([48, 52, 55, 59, 62], 36), ([47, 50, 53, 57], 35)]
+    bars = 16
+    total = bars * 4 * beat
+    n = int(total * MSR)
+    keys, bass, drums, lead = (np.zeros(n + MSR * 4) for _ in range(4))
+    comp = [0, 3, 6, 10, 13]  # corcheas en 2 compases (patrón de bossa)
+    r = np.random.default_rng(11)
+    for bar in range(0, bars, 2):
+        for half in range(2):
+            voicing, root = chords[(bar + half) % len(chords)]
+            t0 = (bar + half) * 4 * beat
+            # bajo: 1 y 2-y, 3 y 4-y (fundamental y quinta)
+            for b, nn, v in [(0, root, 0.7), (1.5, root + 7, 0.5), (2, root + 7, 0.55), (3.5, root, 0.5)]:
+                place(bass, bass_note(midi(nn), 0.9 * beat, v), t0 + b * beat)
+            place(drums, kick(0.35), t0)
+            place(drums, kick(0.25), t0 + 2 * beat)
+            for e in range(8):
+                place(drums, hat(0.12 if e % 2 else 0.07, 0.03), t0 + e * beat / 2)
+        voicing_a, _ = chords[bar % len(chords)]
+        voicing_b, _ = chords[(bar + 1) % len(chords)]
+        t0 = bar * 4 * beat
+        for e in comp:
+            v = voicing_a if e < 8 else voicing_b
+            for k, note in enumerate(v[1:]):
+                place(keys, ep_note(midi(note), 0.45 * beat + 0.2, 0.3), t0 + e * beat / 2 + k * 0.008)
+            place(drums, rim(0.22), t0 + e * beat / 2)
+        # melodía corta cada 4 compases
+        if bar % 4 == 2:
+            scale = [62, 64, 65, 67, 69, 71, 72, 74]
+            pos = 4
+            for j in range(7):
+                pos = int(np.clip(pos + r.integers(-2, 3), 0, len(scale) - 1))
+                place(lead, ep_note(midi(scale[pos] + 12), 0.6, 0.2), t0 + (4 + j * 0.5 + (0.25 if j % 3 == 2 else 0)) * beat)
+    keys = lowpass_fast(keys, 3500, MSR)
+    finish_loop("shop_loop", [(keys, 0.3, 1), (lead, 0.25, -1), (bass, 0.42, 0), (drums, 0.5, 0)], n, total,
+                width=0.03)
+
+
+def make_capo():
+    """Capo: tango oscuro. Bajo y acordes marcato en los cuatro tiempos, bandoneón al frente."""
+    bpm = 108
+    beat = 60 / bpm
+    chords = [([57, 60, 64], 45, [69, 72, 76, 74, 72, 71]), ([57, 60, 64], 43, [72, 71, 69, 68, 69, 71]),
+              ([53, 57, 60, 62], 50, [74, 72, 70, 69, 70, 72]), ([52, 56, 59, 62], 40, [71, 68, 64, 65, 68, 71]),
+              ([57, 60, 64], 45, [76, 74, 72, 74, 76, 77]), ([53, 57, 60, 63], 41, [77, 76, 74, 72, 74, 75]),
+              ([52, 56, 59, 62, 65], 40, [76, 74, 71, 68, 71, 74]), ([57, 60, 64], 45, [72, 71, 69, 69, 69, 69])]
+    bars = 16
+    total = bars * 4 * beat
+    n = int(total * MSR)
+    keys, bass, drums, lead = (np.zeros(n + MSR * 4) for _ in range(4))
+    for bar in range(bars):
+        voicing, root, mel = chords[bar % len(chords)]
+        t0 = bar * 4 * beat
+        for b in range(4):
+            acc = 1.0 if b in (0, 2) else 0.65
+            for k, note in enumerate(voicing):
+                place(keys, ep_note(midi(note), 0.22 * beat, 0.42 * acc), t0 + b * beat + k * 0.004)
+            if not (b == 3 and bar % 2 == 1):
+                place(bass, bass_note(midi(root - 12 if b % 2 == 0 else root - 5), 0.35 * beat, 0.85 * acc), t0 + b * beat)
+        if bar % 2 == 1:  # arrastre: corrida cromática hacia el compás siguiente
+            nxt = chords[(bar + 1) % len(chords)][1] - 12
+            for j, nn in enumerate([nxt - 3, nxt - 2, nxt - 1]):
+                place(bass, bass_note(midi(nn), 0.3 * beat, 0.6 + j * 0.1), t0 + (3 + j / 3) * beat)
+        place(drums, kick(0.5), t0)
+        place(drums, brush(0.25, 0.25, 1500, 6000), t0 + 2 * beat)
+        if bar >= 4:  # el bandoneón entra después de 4 compases
+            rhythm = [(0, 0.9), (1, 0.45), (1.5, 0.45), (2, 0.9), (3, 0.45), (3.5, 0.45)] if bar % 2 == 0 else \
+                     [(0, 1.4), (1.5, 0.45), (2, 0.9), (3, 0.9), (3.5, 0.0), (3.75, 0.0)]
+            for (b, length), nn in zip(rhythm, mel):
+                if length > 0:
+                    place(lead, reed_note(midi(nn), length * beat, 0.45), t0 + b * beat)
+    keys = lowpass_fast(keys, 2600, MSR)
+    finish_loop("capo_loop", [(keys, 0.3, -1), (lead, 0.42, 1), (bass, 0.45, 0), (drums, 0.45, 0)], n, total,
+                vinyl=True, width=0.025)
+
+
 if __name__ == "__main__":
-    make_sfx()
-    print("efectos listos")
-    make_music()
+    import sys
+    only = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if only in ("all", "sfx"):
+        make_sfx()
+        print("efectos listos")
+    if only in ("all", "music"):
+        make_music()
+        make_menu()
+        make_shop()
+        make_capo()

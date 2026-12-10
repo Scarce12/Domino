@@ -11,7 +11,7 @@ func _init() -> void:
 
 
 func describe() -> String:
-	return "%s (ahora: +%d Fichas)" % [description, int(state.get("chips", 0))]
+	return Lang.t("%s (ahora: +%d Fichas)") % [description, int(state.get("chips", 0))]
 
 
 func on_play_scored(result: PlayResult, _ctx: Dictionary) -> void:

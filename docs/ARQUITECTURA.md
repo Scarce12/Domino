@@ -29,13 +29,19 @@ src/
     round_state.gd   Una ronda: mano, turnos, descartes, capo
     run_state.gd     Una run: mesas, rivales, dinero, colección, guardado (to_dict/from_dict)
     shop.gd          Tienda: ofertas, sobres, barajar, vender
-    estampitas.gd    Consumibles que modifican fichas para siempre
+    estampitas.gd    Consumibles (20): modifican fichas o la ronda
+    run_modifier.gd  Efecto oculto de toda la run (lo usan pactos, juegos y apuestas)
+    pactos.gd        12 pactos: se ofrecen al vencer a un Capo (ventaja + costo)
+    juegos.gd        6 juegos iniciales (con qué fichas y ventajas empieza la run)
+    apuestas.gd      8 niveles de dificultad acumulativos
+    logros.gd        20 logros (mismos ids que en Steamworks)
+    lang.gd          Traducciones: Lang.t("texto en español")
     amuleto.gd       Clase base de los amuletos (ganchos)
     capo.gd          Clase base de los jefes (ganchos)
     run_rng.gd       Semillas por flujo (pozo, tienda, capos, sobres)
   content/
-    amuletos/        Un script por amuleto (30)
-    capos/           Un script por capo (9)
+    amuletos/        Un script por amuleto (70)
+    capos/           Un script por capo (16)
     catalog.gd       Índice de todo el contenido
   game/              Presentación
     main.gd/.tscn    Flujo, fondo, CRT, temblor, pausa, opciones, ventanas
@@ -47,15 +53,21 @@ src/
     chain_view.gd    La cadena sobre el paño
     ui.gd / fx.gd    Tema, fábricas de controles, partículas y textos flotantes
     sfx.gd           Autoload: efectos con variación de tono y música
-    settings.gd      Autoload: opciones (user://settings.cfg)
+    settings.gd      Autoload: opciones (user://settings.cfg), incluido el idioma
+    profile.gd       Autoload: estadísticas, desbloqueos, apuestas y logros (user://profile.json) + puente a Steam
+    pad.gd           Autoload: mando / Steam Deck con cursor virtual
+    demo.gd          Modo demo (se activa exportando con la característica "demo")
     save_game.gd     Guardado de la run (user://run.json)
     art/             Arte generado por código: paleta, fichas, cartas, íconos, retratos
 assets/
   fonts/             Monogram (CC0)
   shaders/           Fondo, CRT, efectos de fichas
-  sfx/, music/       Generados por tools/gen_audio.py
+  sfx/, music/       Generados por tools/gen_audio.py (4 temas: bar, menú, tienda, capo)
+  i18n/textos.csv    Traducciones (inglés y portugués), generado por tools/i18n_build.py
+  icon.png/.ico      Ícono del juego (tools/store_art.gd)
+store/               Arte para la página de Steam (tools/store_art.gd)
 tests/               Tests sin interfaz
-tools/               Simulador, recorrido con capturas, hoja de arte, generador de audio
+tools/               Simulador, recorrido con capturas, hojas de arte, audio, traducciones, arte de Steam
 docs/                Diseño y planificación
 ```
 
@@ -97,3 +109,29 @@ Atajos en `tools/`: `abrir_editor.bat`, `correr_tests.bat`, `simular.bat`.
 
 Nota: los scripts de `tools/` que se corren con `--script` no pueden nombrar las clases de `src/game/` en su tipo
 estático (los autoloads `Sfx` y `Settings` todavía no existen cuando se compilan); por eso usan variables sin tipo.
+
+## Traducciones
+
+El texto en español es la clave. Los `Label` y `Button` con texto fijo se traducen solos; el texto armado
+con `%` pasa por `Lang.t("...") % valores`. Para agregar o cambiar textos:
+
+```powershell
+python tools\i18n_build.py --check   # lista lo que falta traducir
+python tools\i18n_build.py           # regenera assets/i18n/textos.csv
+```
+
+Los nombres propios (amuletos, Capos, estampitas, jugadas, pactos, juegos, apuestas) quedan en español
+a propósito: son parte del sabor del juego.
+
+## Exportar
+
+```powershell
+# Juego completo y demo (necesita las plantillas de exportación en E:\tools\godot\editor_data\export_templates)
+E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path E:\Game --export-release "Windows" E:/Game/build/windows/Dominoom.exe
+E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path E:\Game --export-release "Windows Demo" E:/Game/build/windows_demo/Dominoom_Demo.exe
+
+# Arte de Steam e ícono
+E:\tools\godot\Godot_v4.7.2-stable_win64_console.exe --path E:\Game --script res://tools/store_art.gd
+```
+
+Atajo: `tools\exportar.bat` hace las dos exportaciones.

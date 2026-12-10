@@ -162,7 +162,9 @@ func test_sobres() -> void:
 
 
 func test_catalogo_ids_coinciden() -> void:
-	assert_eq(Catalog.amuleto_ids().size(), 30)
+	assert_eq(Catalog.amuleto_ids().size(), 70)
+	assert_eq(Catalog.capo_ids().size(), 16)
+	assert_eq(Estampitas.DEFS.size(), 20)
 	for id in Catalog.amuleto_ids():
 		var am := Catalog.create_amuleto(id)
 		assert_eq(am.id, id)
@@ -202,3 +204,76 @@ func test_pasos_marcan_ficha() -> void:
 	var r := Scoring.evaluate(Chain.new(), _single(Tile.new(1, 2)))
 	assert_eq(r.steps[0]["tile"], -1)
 	assert_eq(r.steps[2]["tile"], 0)
+
+
+func test_contrabandista_descuenta() -> void:
+	var run := RunState.new("t")
+	var full := Shop.new(run).offers[0]["price"] as int
+	run.amuletos.append(Catalog.create_amuleto("contrabandista"))
+	var cheap := Shop.new(run).offers[0]["price"] as int
+	assert_true(cheap <= full, "precio con descuento")
+
+
+func test_fenix_revive_una_vez() -> void:
+	var run := RunState.new("t")
+	run.amuletos.append(Catalog.create_amuleto("fenix"))
+	assert_true(run.try_revive())
+	assert_false(run.try_revive())
+	assert_eq(run.amuletos.size(), 0)
+
+
+func test_pactos_dan_y_cobran() -> void:
+	var run := RunState.new("p")
+	run.money = 10
+	var base_target := run.current_target()
+	Pactos.sign("oro", run)
+	assert_eq(run.money, 22)
+	assert_eq(run.current_target(), int(round(base_target * 1.1)))
+	Pactos.sign("hueco", run)
+	assert_eq(run.max_amuletos(), RunState.MAX_AMULETOS + 1)
+	Pactos.sign("sangre", run)
+	var rs := run.start_round()
+	assert_eq(rs.turns_left, RoundState.TURNS - 1)
+	var ofertas := Pactos.offer(run, 2)
+	assert_eq(ofertas.size(), 2)
+	assert_false(ofertas.has("oro"))
+
+
+func test_pacto_tijera_no_deja_menos_de_12() -> void:
+	var run := RunState.new("p")
+	for i in 5:
+		Pactos.sign("tijera", run)
+	assert_true(run.collection.size() >= 12)
+
+
+func test_juegos_iniciales() -> void:
+	assert_eq(RunState.create("j", "pesado").collection.size(), 21)
+	assert_eq(RunState.create("j", "nueve").collection.size(), 55)
+	var dorado := RunState.create("j", "dorado")
+	assert_eq(dorado.money, 0)
+	assert_eq(dorado.collection.filter(func(t): return t.enhancement == Tile.Enhancement.GOLD).size(), 4)
+	var santero := RunState.create("j", "santero")
+	assert_eq(santero.consumables.size(), 2)
+	assert_eq(santero.max_consumables(), RunState.MAX_CONSUMABLES + 1)
+	var bar := RunState.create("j", "bar")
+	assert_eq(bar.start_round().discards_left, RoundState.DISCARDS + 1)
+
+
+func test_apuestas_se_acumulan() -> void:
+	var a1 := RunState.create("a", "clasico", 1)
+	var a4 := RunState.create("a", "clasico", 4)
+	assert_eq(a4.current_target(), int(round(a1.current_target() * 1.2)))
+	assert_eq(a4.start_round().discards_left, RoundState.DISCARDS - 1)
+	var a2 := RunState.create("a", "clasico", 2)
+	a2.start_round()
+	assert_eq(a2.cash_out()[0]["amount"], 0)
+
+
+func test_guardado_conserva_pactos_y_juego() -> void:
+	var run := RunState.create("g", "dorado", 3)
+	Pactos.sign("reloj", run)
+	var copy := RunState.from_dict(run.to_dict())
+	assert_eq(copy.juego, "dorado")
+	assert_eq(copy.apuesta, 3)
+	assert_eq(copy.pactos.size(), 1)
+	assert_eq(copy.current_target(), run.current_target())

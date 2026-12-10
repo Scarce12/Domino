@@ -91,7 +91,7 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	}
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
-	v.add_child(UI.label("[%d|%d]  %d puntos" % [tile.a, tile.b, tile.pips()], UI.SMALL, Pal.CHALK))
+	v.add_child(UI.label(Lang.t("[%d|%d]  %d puntos") % [tile.a, tile.b, tile.pips()], UI.SMALL, Pal.CHALK))
 	if names.has(tile.enhancement):
 		var n: Array = names[tile.enhancement]
 		v.add_child(UI.label("%s: %s" % [n[0], n[1]], UI.SMALL, n[2]))

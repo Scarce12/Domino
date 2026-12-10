@@ -16,16 +16,19 @@ var _amuleto_wins := {} # id -> [runs con el amuleto, victorias]
 var _capo_losses := {}  # id -> derrotas contra ese Capo
 var _capo_faced := {}   # id -> veces enfrentado
 var _jugada_count := {} # jugada -> veces jugada (por run, para elegir tizas)
+var _pactos := {}       # id -> veces firmado
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var runs := int(args[0]) if args.size() > 0 else 200
 	var base_seed: String = args[1] if args.size() > 1 else "SIM"
+	var juego: String = args[2] if args.size() > 2 else "clasico"
+	var apuesta: int = int(args[3]) if args.size() > 3 else 1
 	var t0 := Time.get_ticks_msec()
 	var mesas_reached: Array[int] = []
 	for i in runs:
-		var run := RunState.new("%s-%d" % [base_seed, i])
+		var run := RunState.create("%s-%d" % [base_seed, i], juego, apuesta)
 		_play_run(run)
 		mesas_reached.append(run.mesa)
 	_report(runs, mesas_reached, Time.get_ticks_msec() - t0)
@@ -41,6 +44,8 @@ func _play_run(run: RunState) -> void:
 		_use_consumables(run, rs)
 		while not rs.is_won() and not rs.is_lost():
 			_bot_turn(run, rs)
+		if rs.is_lost() and run.try_revive():
+			continue
 		if rs.is_lost():
 			run.fail()
 			var key := "%d-%d" % [run.mesa, run.rival]
@@ -48,15 +53,23 @@ func _play_run(run: RunState) -> void:
 			if rs.capo:
 				_capo_losses[rs.capo.id] = _capo_losses.get(rs.capo.id, 0) + 1
 			break
+		var was_capo := run.is_capo_round()
 		run.cash_out()
+		if was_capo and not run.is_over:
+			for id in Pactos.offer(run, 2):
+				if id in ["riesgo", "sangre", "saber", "reloj", "mano", "hueco", "brazo", "pozo"]:
+					Pactos.sign(id, run)
+					_pactos[id] = _pactos.get(id, 0) + 1
+					break
 		if not run.is_over:
 			_bot_shop(run)
 	if run.is_victory:
 		_wins += 1
 	for am in run.amuletos:
-		var entry: Array = _amuleto_wins.get(am.id, [0, 0])
+		var entry: Array = _amuleto_wins.get(am.id, [0, 0, 0])
 		entry[0] += 1
 		entry[1] += int(run.is_victory)
+		entry[2] += run.mesa
 		_amuleto_wins[am.id] = entry
 
 
@@ -177,7 +190,10 @@ func _report(runs: int, mesas: Array[int], ms: int) -> void:
 	for id in _capo_faced:
 		print("  %-14s %4d / %4d  (%.0f%%)" % [id, _capo_losses.get(id, 0), _capo_faced[id],
 				100.0 * _capo_losses.get(id, 0) / _capo_faced[id]])
-	print("\nAmuletos (runs que lo tenían al final - % de victorias):")
-	for id in _amuleto_wins:
+	print("\nPactos firmados: ", _pactos)
+	print("\nAmuletos (runs que lo tenían al final - mesa promedio - % de victorias), de peor a mejor:")
+	var ids: Array = _amuleto_wins.keys()
+	ids.sort_custom(func(a, b): return float(_amuleto_wins[a][2]) / _amuleto_wins[a][0] < float(_amuleto_wins[b][2]) / _amuleto_wins[b][0])
+	for id in ids:
 		var e: Array = _amuleto_wins[id]
-		print("  %-20s %4d runs  %5.1f%%" % [id, e[0], 100.0 * e[1] / e[0]])
+		print("  %-20s %4d runs  mesa %.2f  %5.1f%%" % [id, e[0], float(e[2]) / e[0], 100.0 * e[1] / e[0]])

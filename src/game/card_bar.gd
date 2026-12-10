@@ -31,12 +31,12 @@ func refresh() -> void:
 	_amuleto_cards.clear()
 	_consumable_cards.clear()
 	var x := 0.0
-	for i in RunState.MAX_AMULETOS:
+	for i in run.max_amuletos():
 		var card := CardView.new()
 		if i < run.amuletos.size():
 			card.setup_amuleto(run.amuletos[i])
 			if sell_mode:
-				card.extra = "Clic para vender por %s" % UI.money_text(Shop.sell_value(run.amuletos[i]))
+				card.extra = Lang.t("Clic para vender por %s") % UI.money_text(Shop.sell_value(run.amuletos[i]))
 			card.pressed.connect(func(_c, b): amuleto_pressed.emit(i, b))
 			_amuleto_cards.append(card)
 		else:
@@ -44,12 +44,12 @@ func refresh() -> void:
 		card.position = Vector2(x, 0)
 		add_child(card)
 		x += PixelArt.CARD_W + GAP
-	var label := UI.label("%d/%d" % [run.amuletos.size(), RunState.MAX_AMULETOS], UI.SMALL, Pal.CHALK_DIM)
+	var label := UI.label("%d/%d" % [run.amuletos.size(), run.max_amuletos()], UI.SMALL, Pal.CHALK_DIM)
 	label.position = Vector2(x + 2, PixelArt.CARD_H - 12)
 	add_child(label)
 
-	x = width - RunState.MAX_CONSUMABLES * (PixelArt.CARD_W + GAP) + GAP
-	for i in RunState.MAX_CONSUMABLES:
+	x = width - run.max_consumables() * (PixelArt.CARD_W + GAP) + GAP
+	for i in run.max_consumables():
 		var card := CardView.new()
 		if i < run.consumables.size():
 			card.setup_estampita(run.consumables[i])

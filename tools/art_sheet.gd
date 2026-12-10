@@ -38,23 +38,23 @@ func _run() -> void:
 	x = 4
 	for id in Catalog.amuleto_ids():
 		_add(PixelArt.amuleto_card(id, Catalog.amuleto_rarity(id)), Vector2(x, y))
-		x += 36
+		x += 40
 		if x > 600:
 			x = 4
-			y += 50
+			y += 58
 	# Estampitas, tizas, sobres
-	y += 50
+	y += 58
 	x = 4
 	for id in Estampitas.ids():
 		_add(PixelArt.estampita_card(id), Vector2(x, y))
-		x += 36
+		x += 40
 	_add(PixelArt.tiza_card(3), Vector2(x, y))
 	x += 36
 	for s in ["sobre_fichas", "sobre_estampitas", "sobre_tizas"]:
 		_add(PixelArt.icon(s), Vector2(x, y + 10))
 		x += 28
 	# Caras
-	y += 50
+	y += 58
 	x = 4
 	for id in ["parroquiano", "veterano"] + Catalog.capo_ids():
 		_add(PixelArt.icon(id), Vector2(x, y))

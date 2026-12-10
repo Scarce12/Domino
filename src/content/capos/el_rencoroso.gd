@@ -10,5 +10,5 @@ func _init() -> void:
 
 func validate(_placements: Array[Placement], jugada: int, rs: RoundState) -> String:
 	if rs.jugadas_played.has(jugada):
-		return "%s no deja repetir %s." % [display_name, Scoring.NAMES[jugada]]
+		return Lang.t("%s no deja repetir %s.") % [display_name, Scoring.NAMES[jugada]]
 	return ""

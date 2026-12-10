@@ -10,3 +10,7 @@ func _init() -> void:
 
 func modify_round(rs: RoundState) -> void:
 	rs.turns_left = maxi(1, rs.turns_left - 1)
+
+
+func target_factor() -> float:
+	return 0.85

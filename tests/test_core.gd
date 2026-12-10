@@ -68,3 +68,13 @@ func test_clone_no_comparte_estado() -> void:
 	copy.place(Tile.new(2, 4), Chain.Side.RIGHT)
 	assert_eq(c.size(), 1)
 	assert_eq(c.right_end, 2)
+
+
+func test_traducciones() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(Lang.t("Nueva partida"), "New run")
+	assert_eq(Lang.t("Venciste a %s") % "X", "Beat X")
+	TranslationServer.set_locale("pt_BR")
+	assert_eq(Lang.t("Cerrar"), "Fechar")
+	TranslationServer.set_locale("es")
+	assert_eq(Lang.t("Cerrar"), "Cerrar")

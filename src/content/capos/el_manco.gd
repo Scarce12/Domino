@@ -11,3 +11,7 @@ func _init() -> void:
 func modify_round(rs: RoundState) -> void:
 	rs.max_tiles = mini(rs.max_tiles, 2)
 	rs.turns_left += 1
+
+
+func target_factor() -> float:
+	return 0.85

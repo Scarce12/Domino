@@ -11,6 +11,9 @@ var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _music: AudioStreamPlayer
+var _music_a: AudioStreamPlayer
+var _music_b: AudioStreamPlayer
+var _track := ""
 var _music_bus := -1
 var _sfx_bus := -1
 
@@ -28,9 +31,13 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
-	_music = AudioStreamPlayer.new()
-	_music.bus = "Music"
-	add_child(_music)
+	_music_a = AudioStreamPlayer.new()
+	_music_a.bus = "Music"
+	add_child(_music_a)
+	_music_b = AudioStreamPlayer.new()
+	_music_b.bus = "Music"
+	add_child(_music_b)
+	_music = _music_a
 
 
 func _ensure_bus(bus_name: String) -> int:
@@ -65,18 +72,34 @@ func play(name: String, pitch: float = 1.0, volume_db: float = 0.0, variation: f
 	p.play()
 
 
-func play_music() -> void:
-	if _music.playing:
+func _exit_tree() -> void:
+	for p in [_music_a, _music_b]:
+		p.stop()
+		p.stream = null
+
+
+## Toca un tema en loop ("bar", "menu", "shop", "capo") con un fundido cruzado desde el anterior.
+func play_music(track: String = "bar") -> void:
+	if track == _track and _music.playing:
 		return
-	var path := "res://assets/music/bar_loop.wav"
+	var path := "res://assets/music/%s_loop.wav" % track
 	if not ResourceLoader.exists(path):
 		return
+	_track = track
 	var stream: AudioStreamWAV = load(path)
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_begin = 0
 	stream.loop_end = int(stream.get_length() * stream.mix_rate)
+	var old := _music
+	_music = _music_b if old == _music_a else _music_a
 	_music.stream = stream
+	_music.volume_db = -40.0
 	_music.play()
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_music, "volume_db", 0.0, 0.8)
+	if old.playing:
+		tw.tween_property(old, "volume_db", -40.0, 0.8)
+		tw.chain().tween_callback(old.stop)
 
 
 ## Baja los agudos de la música (por ejemplo en la tienda o en menús).

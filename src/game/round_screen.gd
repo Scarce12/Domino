@@ -13,8 +13,8 @@ signal round_finished(won: bool)
 const LEFT_W := 150.0
 const RIGHT_X := 158.0
 const RIGHT_W := 478.0
-const TABLE_Y := 56.0
-const TABLE_H := 160.0
+const TABLE_Y := 62.0
+const TABLE_H := 154.0
 const HAND_Y := 238.0
 
 var run: RunState
@@ -54,6 +54,7 @@ var btn_undo: Button
 var btn_pass: Button
 var _hand_views: Dictionary = {}  # Tile -> TileView
 var _known_hand: Array = []
+var _plays_overlay: Control
 
 
 func setup(p_run: RunState) -> RoundScreen:
@@ -114,6 +115,7 @@ func _build() -> void:
 	lbl_msg = UI.label("", UI.SMALL, Pal.CHALK, HORIZONTAL_ALIGNMENT_CENTER)
 	lbl_msg.position = Vector2(RIGHT_X + 8, TABLE_Y + TABLE_H - 22)
 	lbl_msg.size = Vector2(RIGHT_W - 80, 14)
+	lbl_msg.clip_text = true
 	add_child(lbl_msg)
 
 	# Pozo: pila de fichas boca abajo en la esquina de la mesa
@@ -265,16 +267,18 @@ func _build_board() -> void:
 	v.add_child(btn_plays)
 	lbl_money = UI.label("", UI.BIG, Pal.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(lbl_money)
-	v.add_child(UI.label("Semilla %s" % run.seed_text, UI.SMALL, Color(Pal.CHALK, 0.3), HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label(Lang.t("Semilla %s") % run.seed_text, UI.SMALL, Color(Pal.CHALK, 0.3), HORIZONTAL_ALIGNMENT_CENTER))
 
 
 func _show_plays() -> void:
 	if busy:
 		return
-	var o := UI.jugadas_overlay(run.levels, func(): pass)
-	o.tree_exited.connect(func(): busy = false)
+	_plays_overlay = UI.jugadas_overlay(run.levels, func(): pass)
+	_plays_overlay.tree_exited.connect(func():
+		busy = false
+		_plays_overlay = null)
 	busy = true
-	add_child(o)
+	add_child(_plays_overlay)
 
 
 func _counter(parent: Container, title: String, color: Color) -> Label:
@@ -307,7 +311,7 @@ static func _glow_texture() -> Texture2D:
 # ---------------------------------------------------------------- estado - pantalla
 
 func _refresh() -> void:
-	lbl_mesa.text = "Mesa %d/%d" % [run.mesa, RunState.MESAS]
+	lbl_mesa.text = Lang.t("Mesa %d/%d") % [run.mesa, RunState.MESAS]
 	lbl_rival.text = run.rival_name()
 	lbl_rule.text = rs.capo.description if rs.capo else ""
 	lbl_rule.visible = rs.capo != null
@@ -333,7 +337,7 @@ func _refresh() -> void:
 			var j := _preview.jugada
 			var level: int = run.levels.get(j, 1)
 			var base := Scoring.base_values(j, level)
-			lbl_jugada.text = Scoring.NAMES[j] + (" nv.%d" % level if level > 1 else "")
+			lbl_jugada.text = Scoring.NAMES[j] + (Lang.t(" nv.%d") % level if level > 1 else "")
 			lbl_jugada.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 			lbl_chips.text = str(base.x)
 			lbl_mult.text = str(base.y)
@@ -347,9 +351,9 @@ func _refresh() -> void:
 	_refresh_hand()
 	btn_play.disabled = busy or staged.is_empty() or (_preview != null and not _preview.valid)
 	btn_undo.disabled = busy or (staged.is_empty() and pending == null)
-	btn_discard.text = "Descartar %d" % rs.discards_left
+	btn_discard.text = Lang.t("Descartar %d") % rs.discards_left
 	btn_discard.disabled = busy or marked.is_empty() or rs.discards_left <= 0
-	btn_pass.visible = not busy and staged.is_empty() and not rs.has_legal_play()
+	btn_pass.visible = not busy and staged.is_empty() and not rs.has_valid_play()
 	btn_undo.visible = not btn_pass.visible
 
 
@@ -452,7 +456,7 @@ func _capo_intro() -> void:
 	await tw.finished
 	busy = false
 	_refresh()
-	_msg("Regla del Capo: %s" % rs.capo.description)
+	_msg("La regla del Capo está en la pizarra.")
 
 
 # ---------------------------------------------------------------- interacción
@@ -481,7 +485,7 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 			marked.erase(t)
 			Sfx.play("unpick", 0.8)
 		elif marked.size() >= RoundState.MAX_DISCARD:
-			_msg("Podés marcar hasta %d fichas a la vez." % RoundState.MAX_DISCARD, true)
+			_msg(Lang.t("Podés marcar hasta %d fichas a la vez.") % RoundState.MAX_DISCARD, true)
 			Sfx.play("error")
 			return
 		else:
@@ -506,7 +510,7 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 		return
 	marked.erase(t)
 	if staged.size() >= rs.max_tiles:
-		_msg("Máximo %d fichas por turno." % rs.max_tiles, true)
+		_msg(Lang.t("Máximo %d fichas por turno.") % rs.max_tiles, true)
 		Sfx.play("error")
 		return
 	var chain := _current_chain()
@@ -518,9 +522,9 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 	var fits_right := sides.has(Chain.Side.RIGHT) and chain.can_place(t, Chain.Side.RIGHT)
 	if not fits_left and not fits_right:
 		if chain.fits_anywhere(t):
-			_msg("%s: solo se puede jugar a la derecha." % rs.capo.display_name, true)
+			_msg(Lang.t("%s: solo se puede jugar a la derecha.") % rs.capo.display_name, true)
 		else:
-			_msg("[%d|%d] no encaja: los extremos son %d y %d." % [t.a, t.b, chain.left_end, chain.right_end], true)
+			_msg(Lang.t("[%d|%d] no encaja: los extremos son %d y %d.") % [t.a, t.b, chain.left_end, chain.right_end], true)
 		Sfx.play("error")
 		view.shake()
 		return
@@ -540,7 +544,7 @@ func _stage(t: Tile, side: int) -> void:
 	Sfx.play("pick", 1.0 + staged.size() * 0.08)
 	_refresh()
 	if _preview and _preview.valid:
-		_msg("Enter para jugar - podés sumar hasta %d fichas" % rs.max_tiles)
+		_msg(Lang.t("Enter para jugar - podés sumar hasta %d fichas") % rs.max_tiles)
 		UI.pop(lbl_jugada, 1.15)
 		var v := chain_view.view_for(t)
 		if v:
@@ -569,7 +573,13 @@ func _undo() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if busy or not (event is InputEventKey) or not event.pressed or event.echo:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if _plays_overlay and event.keycode == KEY_ESCAPE:
+		_plays_overlay.queue_free()
+		get_viewport().set_input_as_handled()
+		return
+	if busy:
 		return
 	match event.keycode:
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
@@ -603,7 +613,7 @@ func _discard() -> void:
 		Sfx.play("shuffle")
 		_refresh()
 		_deal_in()
-		_msg("Devolviste %d ficha%s al fondo del pozo." % [n, "" if n == 1 else "s"])
+		_msg(Lang.t("Devolviste %d ficha%s al fondo del pozo.") % [n, "" if n == 1 else "s"])
 
 
 func _pass() -> void:
@@ -628,6 +638,7 @@ func _on_consumable(index: int, button: int) -> void:
 		Sfx.play("error")
 		return
 	Sfx.play("estampita")
+	Profile.on_estampita_used()
 	for t in targets:
 		var view: TileView = _hand_views.get(t)
 		if view:
@@ -638,7 +649,7 @@ func _on_consumable(index: int, button: int) -> void:
 	card_bar.refresh()
 	_refresh()
 	_deal_in()
-	_msg("Usaste %s." % Estampitas.display_name(id))
+	_msg(Lang.t("Usaste %s.") % Estampitas.display_name(id))
 
 
 # ---------------------------------------------------------------- jugar y animar
@@ -658,6 +669,7 @@ func _play() -> void:
 		_msg(result.error, true)
 		Sfx.play("error")
 		return
+	Profile.on_play(result, rs)
 	staged.clear()
 	marked.assign(marked.filter(func(t): return rs.hand.has(t)))
 	_cancel_pending()
@@ -701,7 +713,7 @@ func _step_position(step: Dictionary, result: PlayResult, placements: Array[Plac
 func _animate(result: PlayResult, placements: Array[Placement], score_before: int) -> void:
 	lbl_score.text = UI.format_number(score_before)
 	var level: int = run.levels.get(result.jugada, 1)
-	lbl_jugada.text = Scoring.NAMES[result.jugada] + (" nv.%d" % level if level > 1 else "")
+	lbl_jugada.text = Scoring.NAMES[result.jugada] + (Lang.t(" nv.%d") % level if level > 1 else "")
 	lbl_jugada.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 	UI.pop(lbl_jugada, 1.3)
 	lbl_chips.text = "0"
@@ -722,12 +734,12 @@ func _animate(result: PlayResult, placements: Array[Placement], score_before: in
 			"mult":
 				lbl_mult.text = UI.fmt_mult(step["mult"])
 				UI.pop(mult_box, 1.15)
-				Fx.float_text(fx_layer, "+%s Mult" % UI.fmt_mult(step["amount"]), pos, Pal.MULT_LIGHT)
+				Fx.float_text(fx_layer, Lang.t("+%s Mult") % UI.fmt_mult(step["amount"]), pos, Pal.MULT_LIGHT)
 				Sfx.play("mult", pitch)
 			"xmult":
 				lbl_mult.text = UI.fmt_mult(step["mult"])
 				UI.pop(mult_box, 1.4, 0.3)
-				Fx.float_text(fx_layer, "x%s Mult" % UI.fmt_mult(step["amount"]), pos, Pal.MULT_LIGHT, UI.BIG)
+				Fx.float_text(fx_layer, Lang.t("x%s Mult") % UI.fmt_mult(step["amount"]), pos, Pal.MULT_LIGHT, UI.BIG)
 				Fx.burst(fx_layer, mult_box.get_global_rect().get_center(), Pal.MULT_LIGHT, 14)
 				Fx.shake(2.0, 0.15)
 				Sfx.play("xmult", 0.9 + (pitch - 1.0) * 0.5)
@@ -805,7 +817,7 @@ func _check_end() -> void:
 	if rs.is_won():
 		busy = true
 		_refresh()
-		_msg("¡Le ganaste a %s!" % run.rival_name())
+		_msg(Lang.t("¡Le ganaste a %s!") % run.rival_name())
 		Sfx.play("win")
 		await _wait(0.6)
 		round_finished.emit(true)

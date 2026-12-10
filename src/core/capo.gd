@@ -8,6 +8,11 @@ var display_name: String = ""
 var description: String = ""
 
 
+## Ajuste del objetivo para Capos cuya regla pega más fuerte (calibrado con tools/simulate.gd).
+func target_factor() -> float:
+	return 1.0
+
+
 ## Al empezar la ronda (turnos, mano, fichas por turno...).
 func modify_round(_rs: RoundState) -> void:
 	pass
@@ -36,3 +41,13 @@ func modify_base(_result: PlayResult) -> void:
 ## Después de una jugada confirmada.
 func on_played(_result: PlayResult, _rs: RoundState) -> void:
 	pass
+
+
+## Si es true, las mejoras de las fichas (oro, cristal, fuego, piedra) no hacen efecto.
+func blocks_enhancements() -> bool:
+	return false
+
+
+## Factor sobre los puntos que suma cada ficha.
+func tile_chip_factor() -> float:
+	return 1.0

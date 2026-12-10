@@ -10,6 +10,9 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_out = args[0]
+	if args.size() > 1:
+		root.get_node("Settings").language = args[1]
+		root.get_node("Settings").apply()
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -29,9 +32,20 @@ func _wait(s: float) -> void:
 
 func _run() -> void:
 	var main: Control = load("res://src/game/main.tscn").instantiate()
+	root.get_node("Profile").read_only = true
 	root.add_child(main)
 	await _wait(0.6)
 	await _shot("titulo")
+	main._show_new_run()
+	await _wait(0.4)
+	await _shot("nueva_partida")
+	main._show_achievements()
+	await _wait(0.4)
+	await _shot("logros")
+	main._show_credits()
+	await _wait(0.4)
+	await _shot("creditos")
+	main._close_overlay()
 
 	main._start_run("TOUR1")
 	await _wait(0.3)
@@ -118,6 +132,14 @@ func _run() -> void:
 	main._show_options()
 	await _wait(0.3)
 	await _shot("opciones")
+	main._close_overlay()
+
+	main._pacto_modal()
+	await _wait(0.6)
+	await _shot("pacto")
+	main._toast_achievement("millon")
+	await _wait(0.6)
+	await _shot("logro_toast")
 	main._close_overlay()
 
 	main.run.fail()

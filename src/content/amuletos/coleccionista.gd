@@ -11,7 +11,7 @@ func _init() -> void:
 
 
 func describe() -> String:
-	return "%s (ahora: +%d Mult)" % [description, int(state.get("mult", 0))]
+	return Lang.t("%s (ahora: +%d Mult)") % [description, int(state.get("mult", 0))]
 
 
 func on_play_scored(result: PlayResult, _ctx: Dictionary) -> void:

@@ -1,0 +1,182 @@
+extends Node
+## Autoload "Profile": progreso entre runs (estadísticas, desbloqueos, apuestas y logros).
+## Se guarda en user://profile.json. Si el juego corre con GodotSteam, los logros también van a Steam.
+
+signal achievement_unlocked(id: String)
+
+const PATH := "user://profile.json"
+
+var stats := {"runs": 0, "wins": 0, "best_play": 0, "mesas_beaten": 0, "estampitas": 0, "max_money": 0,
+		"rounds_won": 0}
+## Juego -> apuesta más alta ganada con ese juego.
+var won_apuesta := {}
+var capos_beaten: Array = []
+var achievements: Array = []
+## Juegos que ya se anunciaron como desbloqueados.
+var announced: Array = ["clasico"]
+var last_juego := "clasico"
+var last_apuesta := 1
+## Para que las herramientas puedan jugar sin tocar el perfil real.
+var read_only := false
+
+
+func _ready() -> void:
+	load_profile()
+
+
+func load_profile() -> void:
+	if not FileAccess.file_exists(PATH):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	for k in data.get("stats", {}):
+		stats[k] = int(data["stats"][k])
+	for k in data.get("won_apuesta", {}):
+		won_apuesta[k] = int(data["won_apuesta"][k])
+	capos_beaten = data.get("capos_beaten", [])
+	achievements = data.get("achievements", [])
+	announced = data.get("announced", announced)
+	last_juego = str(data.get("last_juego", "clasico"))
+	last_apuesta = int(data.get("last_apuesta", 1))
+
+
+func save_profile() -> void:
+	if read_only:
+		return
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"stats": stats, "won_apuesta": won_apuesta, "capos_beaten": capos_beaten,
+				"achievements": achievements, "announced": announced, "last_juego": last_juego,
+				"last_apuesta": last_apuesta}, "\t"))
+
+
+# ---------------------------------------------------------------- desbloqueos
+
+func is_juego_unlocked(id: String) -> bool:
+	match id:
+		"bar":
+			return stats["mesas_beaten"] >= 2
+		"dorado":
+			return stats["max_money"] >= 25
+		"santero":
+			return stats["estampitas"] >= 10
+		"pesado":
+			return stats["mesas_beaten"] >= 4
+		"nueve":
+			return stats["wins"] >= 1
+	return true
+
+
+## Apuesta más alta que se puede elegir con un juego.
+func max_apuesta(juego: String) -> int:
+	return mini(int(won_apuesta.get(juego, 0)) + 1, Apuestas.MAX)
+
+
+## Devuelve los juegos que se desbloquearon y todavía no se anunciaron (y los marca).
+func take_new_unlocks() -> Array[String]:
+	var out: Array[String] = []
+	for id in Juegos.ids():
+		if is_juego_unlocked(id) and not announced.has(id):
+			announced.append(id)
+			out.append(id)
+	if not out.is_empty():
+		if Juegos.ids().all(is_juego_unlocked):
+			unlock("todos_juegos")
+		save_profile()
+	return out
+
+
+# ---------------------------------------------------------------- registro
+
+## Después de cada jugada.
+func on_play(result: PlayResult, rs: RoundState) -> void:
+	if not result.valid:
+		return
+	stats["best_play"] = maxi(stats["best_play"], result.total)
+	if result.jugada == Scoring.Jugada.CAPICUA_REAL:
+		unlock("capicua_real")
+	for pair in [[1000, "mil"], [100000, "cien_mil"], [1000000, "millon"]]:
+		if result.total >= pair[0]:
+			unlock(pair[1])
+	if rs.is_won() and rs.jugadas_played.size() == 1:
+		unlock("primer_turno")
+
+
+## Al ganar una ronda (antes del cobro).
+func on_round_won(run: RunState, rs: RoundState) -> void:
+	stats["rounds_won"] += 1
+	if rs.capo:
+		if rs.discards_used == 0:
+			unlock("sin_descartar")
+		if not capos_beaten.has(rs.capo.id):
+			capos_beaten.append(rs.capo.id)
+			if capos_beaten.size() >= Catalog.capo_ids().size():
+				unlock("todos_capos")
+		if run.mesa == 1:
+			unlock("primera_mesa")
+	check_run(run)
+
+
+## Estado de la run (plata, amuletos, pactos). Se puede llamar en cualquier momento.
+func check_run(run: RunState) -> void:
+	stats["max_money"] = maxi(stats["max_money"], maxi(run.money, run.max_money))
+	stats["mesas_beaten"] = maxi(stats["mesas_beaten"], 8 if run.is_victory else run.mesa - 1)
+	if run.mesa >= 5:
+		unlock("mitad")
+	if run.money >= 50:
+		unlock("rico")
+	if run.amuletos.size() >= 5:
+		unlock("cinco_amuletos")
+	if run.amuletos.any(func(a): return a.rarity >= 3):
+		unlock("legendario")
+	if run.pactos.size() >= 3:
+		unlock("tres_pactos")
+	save_profile()
+
+
+func on_estampita_used() -> void:
+	stats["estampitas"] += 1
+	if stats["estampitas"] >= 25:
+		unlock("devoto")
+
+
+## Al terminar la run (victoria o derrota).
+func on_run_end(run: RunState) -> void:
+	stats["runs"] += 1
+	stats["best_play"] = maxi(stats["best_play"], run.best_play)
+	if run.is_victory:
+		stats["wins"] += 1
+		won_apuesta[run.juego] = maxi(int(won_apuesta.get(run.juego, 0)), run.apuesta)
+		unlock("ganar")
+		if run.apuesta >= 5:
+			unlock("ganar_5")
+		if run.apuesta >= 8:
+			unlock("ganar_8")
+		if run.juego == "nueve":
+			unlock("nueve")
+	check_run(run)
+
+
+# ---------------------------------------------------------------- logros
+
+func has_achievement(id: String) -> bool:
+	return achievements.has(id)
+
+
+func unlock(id: String) -> void:
+	if achievements.has(id) or not Logros.DEFS.has(id):
+		return
+	achievements.append(id)
+	save_profile()
+	_steam_unlock(id)
+	achievement_unlocked.emit(id)
+
+
+## Puente opcional con Steam (GodotSteam). Sin el plugin no hace nada.
+func _steam_unlock(id: String) -> void:
+	if not Engine.has_singleton("Steam"):
+		return
+	var steam := Engine.get_singleton("Steam")
+	steam.call("setAchievement", id)
+	steam.call("storeStats")

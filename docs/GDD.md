@@ -75,40 +75,49 @@ Cada jugada sube de nivel con **Tizas** (consumible): +fichas y +mult por nivel.
 - Al ganar una ronda: $3 (Parroquiano), $4 (Veterano), $5 (Capo), más **$1 por turno sin usar** y **$1 de interés cada $5** ahorrados (máximo $5).
 - La tienda ofrece 2 amuletos, 2 consumibles, 1 sobre y la opción de "barajar de nuevo" por $5, que sube $1 cada vez.
 
-## 4. Contenido (objetivo para el lanzamiento)
+## 4. Contenido (estado actual: fase 3)
 
 | Tipo | Qué hace | Cantidad |
 |---|---|---|
-| **Amuletos** | Modificadores permanentes (5 ranuras). Son el corazón de las sinergias | 70–80 |
-| **Estampitas** | Consumibles que transforman fichas: mejorar, duplicar, cambiar números, destruir | 20 |
+| **Amuletos** | Modificadores permanentes (5 ranuras). Son el corazón de las sinergias | 70 (27 comunes, 24 poco comunes, 13 raros, 6 legendarios) |
+| **Estampitas** | Consumibles: mejoran, copian, cambian números o destruyen fichas; algunas actúan sobre la ronda (turno, descartes, x2) | 20 |
 | **Tizas** | Consumibles que suben el nivel de una jugada | 9 |
-| **Mejoras de ficha** | Dorada, Cristal, Fuego, Piedra, Comodín (mitad en blanco que coincide con todo), Espejo… | 8 |
-| **Capos** | Jefes con una regla que rompe tu estrategia ("los 6 no puntúan", "la mesa se cierra cada 4 fichas") | 15–20 |
-| **Pactos** | Al vencer a un capo: un beneficio enorme con un costo permanente | 12–15 |
-| **Juegos iniciales** | Doble-seis (28), Doble-nueve (55), Doble-doce, "Solo pares", "Fichas de hueso"… | 6 |
-| **Apuestas** | Niveles de dificultad acumulativos, desbloqueados al ganar | 8 |
+| **Mejoras de ficha** | Dorada (+$3), Cristal (x1,5 Mult), Fuego (+4 Mult), Piedra (+30 Fichas) | 4 |
+| **Capos** | Jefes con una regla que rompe tu estrategia. Los de regla más dura piden un objetivo 10–15% menor | 16 |
+| **Pactos** | Al vencer a un Capo se ofrecen 2: siempre dan algo y siempre cobran algo (dura toda la run) | 12 |
+| **Juegos iniciales** | Clásico, del Bar, Dorado, del Santero, Pesado (21 fichas), Doble Nueve (55 fichas) | 6 |
+| **Apuestas** | Mesa Blanca a Mesa Dorada: cada nivel suma su regla a las anteriores; se suben ganando con cada juego | 8 |
+| **Logros** | Locales y, con GodotSteam, también en Steam | 20 |
 
 ### 4.1 Ejemplos de amuletos (para dar el tono)
 
 - **Ficha de la Suerte:** +4 Mult por cada doble jugado.
-- **El Contador:** +2 Fichas por cada ficha que ya está en la mesa.
-- **Abuela Rosa:** si jugás exactamente 1 ficha, ×3 Mult.
-- **Seis Mentiroso:** los 6 cuentan como 9.
-- **Ramal:** el primer doble de cada ronda abre una tercera y una cuarta punta (el *spinner* de las reglas clásicas).
-- **Tranquero:** si la mesa queda trancada (ninguna ficha del pozo encaja), ×4 Mult en el siguiente turno.
+- **El Contador:** +3 Fichas por cada ficha que ya está en la mesa.
+- **Bola de Nieve:** gana x0,2 Mult cada turno que jugás; se derrite si descartás.
+- **La Chancha:** gana $2 de valor de venta cada ronda; la rompés cuando necesitás la plata.
+- **La Fénix:** si perdés una ronda, la volvés a jugar (y se quema).
+- **Reloj de Arena:** las fichas puntúan una vez más por cada turno ya jugado en la ronda.
 
-### 4.2 Ejemplos de pactos (inspiración: deal with the devil)
+### 4.2 Pactos (todos)
 
-- **Pacto del Doble:** todas tus fichas dobles dan ×2 Mult… y el objetivo de cada ronda sube un 25%.
-- **Pacto de la Mano Larga:** +2 de tamaño de mano… y −1 descarte para siempre.
+Sangre (+3 Mult / −1 turno) · Oro (+$12 / objetivos +10%) · Mano (+1 ficha en mano / −1 descarte) ·
+Reloj (+1 turno / objetivos +15%) · Codicia (interés +$3 / tienda +$1) · Hueco (+1 lugar de amuleto / −$1 por ronda) ·
+Saber (todas las jugadas +1 nivel / objetivos +20%) · Fuego (4 fichas de Fuego / −$6) ·
+Riesgo (x1,5 Mult / objetivos +35%) · Pozo (+2 descartes / −1 ficha en mano) · Brazo (+1 ficha por turno / −1 turno) ·
+Tijera (se queman tus 4 fichas más bajas / −$3).
+
+### 4.3 Desbloqueos
+
+- Juego del Bar: ganarle a la Mesa 2. Dorado: juntar $25. Santero: usar 10 estampitas. Pesado: ganarle a la Mesa 4. Doble Nueve: ganar una run.
+- Apuestas: ganar con un juego en la apuesta N habilita la N+1 para ese juego.
 
 ## 5. Progresión y dificultad
 
-- **Objetivos por mesa** (calibrados con el simulador v0 en la fase 1): 300 · 800 · 1.800 · 3.500 · 6.500 · 11.000 · 17.000 · 26.000.
-  - Con estos valores, un bot que elige siempre la jugada de mayor puntaje inmediato gana el 2,7% de las runs y suele caer en la mesa 5. Se recalibran cuando haya más contenido.
-  - El Parroquiano pide ×1, el Veterano ×1,5 y el Capo ×1,75 (bajado de ×2 tras simular: los Capos ya castigan con su regla).
+- **Objetivos por mesa:** 300 · 800 · 1.800 · 3.500 · 6.500 · 11.000 · 17.000 · 26.000.
+  - El Parroquiano pide ×1, el Veterano ×1,5 y el Capo ×1,75 (×1,5–1,6 para los Capos de regla más dura).
+  - Con 70 amuletos y pactos, el bot del simulador (que solo elige la jugada de mayor puntaje inmediato) gana ~10% de las runs en la apuesta 1, con mediana en la mesa 6. Una persona que arma sinergias debería ganar bastante más.
 - **Curva deseada:** las mesas 1 y 2 se ganan aunque juegues mal. En la 4 necesitás una idea de build. En la 6 necesitás que la build funcione. La 8 exige una sinergia fuerte.
-- **Simulador:** un bot juega miles de runs sin interfaz para medir tasas de victoria por mesa y detectar amuletos rotos o inútiles.
+- **Simulador:** un bot juega cientos de runs sin interfaz para medir tasas de victoria por mesa, por Capo y por amuleto (`tools/simulate.gd -- runs semilla juego apuesta`).
 - **Metaprogresión:** se desbloquea contenido nuevo, no poder. Un jugador experto puede ganar una run desde la primera partida.
 
 ## 6. Dirección de arte (estilo cercano a Balatro, identidad propia)

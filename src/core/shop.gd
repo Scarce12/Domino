@@ -34,6 +34,7 @@ func _init(p_run: RunState) -> void:
 func _offer(kind: String, data: Dictionary) -> Dictionary:
 	var o := {"kind": kind, "amuleto": null, "jugada": -1, "id": "", "price": 0, "sold": false}
 	o.merge(data, true)
+	o["price"] = maxi(1, int(o["price"]) - run.price_discount())
 	return o
 
 
@@ -91,9 +92,9 @@ func why_not(index: int) -> String:
 	if run.money < offer["price"]:
 		return "No te alcanza la plata."
 	if offer["kind"] == "amuleto" and not run.can_add_amuleto():
-		return "No tenés lugar para más amuletos (máx. %d). Vendé uno." % RunState.MAX_AMULETOS
+		return Lang.t("No tenés lugar para más amuletos (máx. %d). Vendé uno.") % run.max_amuletos()
 	if offer["kind"] == "estampita" and not run.can_add_consumable():
-		return "No tenés lugar para más estampitas (máx. %d)." % RunState.MAX_CONSUMABLES
+		return Lang.t("No tenés lugar para más estampitas (máx. %d).") % run.max_consumables()
 	return ""
 
 
@@ -172,7 +173,7 @@ func reroll() -> bool:
 
 
 static func sell_value(am: Amuleto) -> int:
-	return maxi(1, am.price / 2)
+	return maxi(1, am.price / 2) + am.sell_bonus()
 
 
 func sell(amuleto_index: int) -> void:

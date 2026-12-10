@@ -10,3 +10,7 @@ func _init() -> void:
 
 func modify_round(rs: RoundState) -> void:
 	rs.hand_size = maxi(3, rs.hand_size - 2)
+
+
+func target_factor() -> float:
+	return 0.9

@@ -12,6 +12,8 @@ var crt := true
 var screen_shake := true
 var game_speed := 1.0
 var fullscreen := false
+## "auto" (idioma del sistema) o uno de Lang.LOCALES.
+var language := "auto"
 
 
 func _ready() -> void:
@@ -30,11 +32,13 @@ func load_settings() -> void:
 	screen_shake = cfg.get_value("video", "shake", screen_shake)
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
 	game_speed = cfg.get_value("game", "speed", game_speed)
+	language = cfg.get_value("game", "language", language)
 
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "master", master_volume)
+	cfg.set_value("game", "language", language)
 	cfg.set_value("audio", "music", music_volume)
 	cfg.set_value("audio", "sfx", sfx_volume)
 	cfg.set_value("video", "crt", crt)
@@ -46,6 +50,7 @@ func save_settings() -> void:
 
 func apply() -> void:
 	Sfx.set_volumes(master_volume, music_volume, sfx_volume)
+	TranslationServer.set_locale(Lang.resolve(language))
 	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:

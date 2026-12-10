@@ -16,6 +16,17 @@ const DEFS := {
 	"suma": {"name": "Estampita de la Suma", "desc": "Suma +1 a las dos mitades de hasta 2 fichas marcadas (máx. 9).", "min": 1, "max": 2, "price": 4},
 	"espejo": {"name": "Estampita del Espejo", "desc": "1 ficha marcada se vuelve doble de su número mayor.", "min": 1, "max": 1, "price": 4},
 	"fortuna": {"name": "Estampita de la Fortuna", "desc": "Duplica tu dinero (máximo +$20).", "min": 0, "max": 0, "price": 4},
+	"resta": {"name": "Estampita de la Resta", "desc": "Resta 1 a las dos mitades de hasta 2 fichas marcadas (mín. 0).", "min": 1, "max": 2, "price": 3},
+	"trueque": {"name": "Estampita del Trueque", "desc": "Marcá 2 fichas: la primera se vuelve una copia de la segunda.", "min": 2, "max": 2, "price": 4},
+	"doble": {"name": "Estampita del Doble", "desc": "1 ficha marcada se vuelve doble de su número menor.", "min": 1, "max": 1, "price": 3},
+	"santo": {"name": "Estampita del Santo", "desc": "Suma 2 fichas al azar con mejora a tu colección (y a tu mano).", "min": 0, "max": 0, "price": 5},
+	"caridad": {"name": "Estampita de la Caridad", "desc": "+$3 por cada amuleto que tengas (máximo +$15).", "min": 0, "max": 0, "price": 4},
+	"maestro": {"name": "Estampita del Maestro", "desc": "Sube 1 nivel la última jugada que hiciste en esta ronda.", "min": 0, "max": 0, "price": 4, "round": true},
+	"tiempo": {"name": "Estampita del Tiempo", "desc": "+1 turno en esta ronda.", "min": 0, "max": 0, "price": 5, "round": true},
+	"viento": {"name": "Estampita del Viento", "desc": "+2 descartes en esta ronda.", "min": 0, "max": 0, "price": 3, "round": true},
+	"rayo": {"name": "Estampita del Rayo", "desc": "Hasta 3 fichas marcadas vuelven al pozo y robás otras (no gasta descarte).", "min": 1, "max": 3, "price": 3, "round": true},
+	"fe": {"name": "Estampita de la Fe", "desc": "Tu próxima jugada en esta ronda vale x2 Mult.", "min": 0, "max": 0, "price": 4, "round": true},
+	"diablo": {"name": "Estampita del Diablo", "desc": "Destruye 1 ficha marcada y te da $6.", "min": 1, "max": 1, "price": 3},
 }
 
 
@@ -39,12 +50,13 @@ static func price(id: String) -> int:
 static func why_not(id: String, targets: Array[Tile]) -> String:
 	var d: Dictionary = DEFS[id]
 	if targets.size() < d["min"]:
-		return "Marcá %d ficha%s con clic derecho primero." % [d["min"], "" if d["min"] == 1 else "s"]
+		return Lang.t("Marcá %d ficha%s con clic derecho primero.") % [d["min"], "" if d["min"] == 1 else "s"]
 	if targets.size() > d["max"]:
 		if d["max"] == 0:
 			return ""
-		return "Esta estampita acepta hasta %d ficha%s marcada%s." % [d["max"], "" if d["max"] == 1 else "s",
-				"" if d["max"] == 1 else "s"]
+		if d["max"] == 1:
+			return Lang.t("Esta estampita acepta 1 sola ficha marcada.")
+		return Lang.t("Esta estampita acepta hasta %d fichas marcadas.") % d["max"]
 	return ""
 
 
@@ -53,6 +65,8 @@ static func apply(id: String, run: RunState, rs: RoundState, targets: Array[Tile
 	var err := why_not(id, targets)
 	if err != "":
 		return err
+	if DEFS[id].get("round", false) and rs == null:
+		return "Esta estampita se usa durante una ronda."
 	if DEFS[id]["max"] == 0:
 		targets = []
 	match id:
@@ -88,4 +102,48 @@ static func apply(id: String, run: RunState, rs: RoundState, targets: Array[Tile
 			targets[0].b = hi
 		"fortuna":
 			run.money += mini(run.money, 20)
+		"resta":
+			for t in targets:
+				t.a = maxi(t.a - 1, 0)
+				t.b = maxi(t.b - 1, 0)
+		"trueque":
+			targets[0].a = targets[1].a
+			targets[0].b = targets[1].b
+			targets[0].enhancement = targets[1].enhancement
+		"doble":
+			var lo := mini(targets[0].a, targets[0].b)
+			targets[0].a = lo
+			targets[0].b = lo
+		"santo":
+			var rng := run.rng.stream("estampitas")
+			for i in 2:
+				var a := rng.randi_range(0, 6)
+				var b := rng.randi_range(0, 6)
+				var t := Tile.new(mini(a, b), maxi(a, b), rng.randi_range(1, Tile.Enhancement.size() - 1))
+				run.collection.append(t)
+				if rs:
+					rs.hand.append(t)
+		"caridad":
+			run.money += mini(3 * run.amuletos.size(), 15)
+		"maestro":
+			if rs.jugadas_played.is_empty():
+				return "Jugá al menos una vez en esta ronda primero."
+			var j: int = rs.jugadas_played.back()
+			run.levels[j] = run.levels.get(j, 1) + 1
+		"tiempo":
+			rs.turns_left += 1
+		"viento":
+			rs.discards_left += 2
+		"rayo":
+			for t in targets:
+				rs.hand.erase(t)
+			rs.pozo.put_bottom(targets)
+			rs.refill_hand()
+		"fe":
+			rs.bonus_xmult *= 2.0
+		"diablo":
+			run.collection.erase(targets[0])
+			if rs:
+				rs.hand.erase(targets[0])
+			run.money += 6
 	return ""

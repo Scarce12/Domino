@@ -17,7 +17,7 @@ const GLYPHS := {
 	"6": ["###", "#..", "###", "#.#", "###"], "7": ["###", "..#", ".#.", ".#.", ".#."],
 	"8": ["###", "#.#", "###", "#.#", "###"], "9": ["###", "#.#", "###", "..#", "###"],
 	"$": [".#.", "###", "##.", ".##", "###"], "x": ["...", "#.#", ".#.", "#.#", "..."],
-	"+": ["...", ".#.", "###", ".#.", "..."],
+	"+": ["...", ".#.", "###", ".#.", "..."], "-": ["...", "...", "###", "...", "..."],
 }
 
 
@@ -283,14 +283,27 @@ static func _draw(id: String, img: Image) -> bool:
 			_ring(img, 15, 9, 6, Pal.GRAY)
 			_line(img, 19, 14, 22, 21, Pal.WOOD, 2)
 		"hormiga":
-			_circle(img, 6, 13, 2.5, Pal.CHARCOAL.lightened(0.15))
-			_circle(img, 12, 13, 2, Pal.CHARCOAL.lightened(0.15))
-			_circle(img, 18, 13, 3.5, Pal.CHARCOAL.lightened(0.15))
-			for lx in [10, 12, 14]:
-				_line(img, lx, 14, lx - 3, 20, Pal.CHARCOAL.lightened(0.15))
-				_line(img, lx, 12, lx - 2, 7, Pal.CHARCOAL.lightened(0.15))
-			_line(img, 5, 11, 2, 6, Pal.CHARCOAL.lightened(0.15))
-			_px(img, 18, 12, Pal.MULT)
+			var ant := Color("8a3a22")
+			# hoja que carga
+			_poly(img, [[3, 9], [9, 2], [15, 4], [9, 10]], Color("5aa24a"))
+			_line(img, 5, 8, 13, 4, Color("3c7a32"))
+			_line(img, 9, 10, 9, 12, ant)
+			# patas
+			_line(img, 10, 15, 8, 18, ant)
+			_line(img, 8, 18, 6, 21, ant)
+			_line(img, 11, 15, 11, 21, ant)
+			_line(img, 12, 15, 14, 18, ant)
+			_line(img, 14, 18, 16, 21, ant)
+			# cuerpo: cabeza, tórax, abdomen
+			_circle(img, 6, 13, 2.6, ant)
+			_ellipse(img, 11, 14, 2.2, 1.6, ant)
+			_ellipse(img, 18, 14, 4.2, 3.2, ant.darkened(0.1))
+			_px(img, 17, 12, ant.lightened(0.4))
+			_px(img, 18, 12, ant.lightened(0.4))
+			_px(img, 5, 12, Pal.INK)
+			# antenas
+			_line(img, 5, 11, 3, 7, ant)
+			_line(img, 3, 7, 1, 8, ant)
 		"ahorrista":
 			_ellipse(img, 12, 13, 9, 6, Color("f08aa8"))
 			_poly(img, [[7, 9], [9, 4], [11, 8]], Color("f08aa8"))
@@ -462,7 +475,7 @@ static func _draw(id: String, img: Image) -> bool:
 			_px(img, 9, 17, Pal.MULT_DARK)
 			_px(img, 14, 17, Pal.MULT_DARK)
 		_:
-			return false
+			return _draw2(id, img)
 	return true
 
 
@@ -470,3 +483,455 @@ static func rival_icon_id(run: RunState) -> String:
 	if run.is_capo_round():
 		return run.capo_ids[run.mesa - 1]
 	return "parroquiano" if run.rival == 0 else "veterano"
+
+
+const CLEAR := Color(0, 0, 0, 0)
+
+
+## Segunda tanda de dibujos (contenido de la fase 3).
+static func _draw2(id: String, img: Image) -> bool:
+	match id:
+		# ---- amuletos comunes
+		"el_uno":
+			_circle(img, 12, 12, 9.5, Pal.IVORY)
+			_ring(img, 12, 12, 9, Pal.CHIPS)
+			_text(img, 8, 5, "1", Pal.CHIPS_DARK, 3)
+		"tres_reyes":
+			var g := Pal.GOLD
+			_rect(img, 4, 13, 16, 6, g)
+			_poly(img, [[4, 14], [4, 6], [9, 12]], g)
+			_poly(img, [[8, 13], [12, 4], [16, 13]], g)
+			_poly(img, [[15, 12], [20, 6], [20, 14]], g)
+			_rect(img, 4, 16, 16, 1, Pal.GOLD_DARK)
+			for x in [7, 12, 17]:
+				_px(img, x, 17, Pal.MULT)
+			_px(img, 4, 6, Pal.CHIPS_LIGHT)
+			_px(img, 12, 4, Pal.MULT_LIGHT)
+			_px(img, 20, 6, Pal.CHIPS_LIGHT)
+		"cuatro_vientos":
+			var a := Pal.NEON_PURPLE
+			var b := Pal.NEON_PURPLE.lightened(0.35)
+			_poly(img, [[12, 1], [14.5, 12], [9.5, 12]], b)
+			_poly(img, [[12, 23], [9.5, 12], [14.5, 12]], a)
+			_poly(img, [[23, 12], [12, 9.5], [12, 14.5]], a)
+			_poly(img, [[1, 12], [12, 14.5], [12, 9.5]], b)
+			_circle(img, 12, 12, 1.6, Pal.GOLD)
+		"la_escoba":
+			_line(img, 4, 3, 14, 14, Pal.WOOD_LIGHT, 2)
+			_poly(img, [[12, 13], [21, 16], [18, 23], [9, 19]], Color("d8b04a"))
+			for i in 3:
+				_line(img, 12 + i * 2, 17 + i, 13 + i * 2, 21, Color("a88430"))
+			_line(img, 11, 15, 15, 12, Pal.MULT_DARK, 2)
+		"medialuna":
+			var c := Color("d8913a")
+			_ellipse(img, 12, 14, 9, 6, c)
+			_circle(img, 3, 17, 2.5, c.darkened(0.1))
+			_circle(img, 21, 17, 2.5, c.darkened(0.1))
+			for x in [8, 12, 16]:
+				_line(img, x, 9, x + 1, 19, c.darkened(0.25))
+			_line(img, 6, 10, 18, 10, c.lightened(0.25))
+		"cortado":
+			_rect(img, 7, 5, 10, 16, Color("cfe6ec"))
+			_rect(img, 8, 13, 8, 7, Color("6b3d26"))
+			_rect(img, 8, 9, 8, 4, Pal.IVORY)
+			_rect(img, 8, 6, 8, 3, Color("cfe6ec"))
+			_rect(img, 3, 21, 18, 2, Pal.IVORY_SHADE)
+		"cenicero":
+			_ellipse(img, 12, 16, 10, 5, Pal.GRAY)
+			_ellipse(img, 12, 15, 7, 3, Pal.CHARCOAL)
+			_line(img, 9, 14, 20, 9, Pal.WHITE, 2)
+			_px(img, 21, 9, Pal.ORANGE)
+			_px(img, 20, 8, Pal.GRAY_LIGHT)
+			for p in [[19, 6], [20, 4], [18, 2]]:
+				_px(img, p[0], p[1], Color(Pal.GRAY_LIGHT, 0.8))
+		"farol":
+			_ring(img, 12, 3, 2, Pal.CHARCOAL)
+			_poly(img, [[6, 9], [12, 4], [18, 9]], Pal.CHARCOAL)
+			_rect(img, 7, 9, 10, 10, Pal.GOLD_LIGHT)
+			_rect(img, 7, 9, 1, 10, Pal.CHARCOAL)
+			_rect(img, 16, 9, 1, 10, Pal.CHARCOAL)
+			_ellipse(img, 12, 14, 2, 3, Pal.ORANGE)
+			_px(img, 12, 13, Pal.WHITE)
+			_rect(img, 6, 19, 12, 2, Pal.CHARCOAL)
+		"la_radio":
+			_line(img, 15, 8, 20, 2, Pal.GRAY_LIGHT)
+			_rect(img, 2, 8, 20, 13, Pal.WOOD)
+			_circle(img, 8, 14, 4, Pal.WOOD_DARK)
+			for p in [[7, 13], [9, 13], [8, 15], [6, 15], [10, 15]]:
+				_px(img, p[0], p[1], Pal.WOOD_LIGHT)
+			_rect(img, 14, 11, 6, 3, Pal.GOLD_LIGHT)
+			_px(img, 16, 12, Pal.MULT)
+			_circle(img, 15, 17, 1.2, Pal.IVORY)
+			_circle(img, 19, 17, 1.2, Pal.IVORY)
+		"luna_sola":
+			_circle(img, 11, 12, 9, Pal.GOLD_LIGHT)
+			_circle(img, 15, 9, 8, CLEAR)
+			_px(img, 19, 17, Pal.WHITE)
+			_px(img, 21, 4, Pal.WHITE)
+			_px(img, 16, 21, Pal.GOLD_LIGHT)
+		"mosqueteros":
+			for x in [5, 11, 17]:
+				_rect(img, x, 2, 2, 14, Pal.GRAY_LIGHT)
+				_px(img, x, 2, CLEAR)
+				_rect(img, x - 2, 15, 6, 2, Pal.GOLD)
+				_rect(img, x, 17, 2, 4, Pal.WOOD)
+				_px(img, x, 21, Pal.GOLD)
+		"la_chancha":
+			_domino(img, 6, 3, 6, 6)
+			_ellipse(img, 17, 18, 5, 4, Color("f08aa8"))
+			_ellipse(img, 17, 18, 2.5, 1.8, Color("d06a88"))
+			_px(img, 16, 18, Pal.INK)
+			_px(img, 18, 18, Pal.INK)
+		"propina":
+			_ellipse(img, 12, 18, 10, 3, Pal.IVORY)
+			_ellipse(img, 12, 18, 6, 1.5, Pal.IVORY_SHADE)
+			_circle(img, 12, 10, 6.5, Pal.GOLD)
+			_ring(img, 12, 10, 5, Pal.GOLD_DARK)
+			_text(img, 11, 8, "$", Pal.GOLD_DARK)
+		"termo":
+			_rect(img, 8, 2, 8, 3, Pal.CHARCOAL)
+			_rect(img, 8, 5, 8, 17, Pal.GRAY_LIGHT)
+			_rect(img, 13, 5, 3, 17, Pal.GRAY)
+			_rect(img, 8, 10, 8, 2, Color("3c7a5a"))
+			_rect(img, 16, 8, 3, 9, Pal.CHARCOAL)
+			_rect(img, 16, 10, 2, 5, CLEAR)
+		"media_hora":
+			_line(img, 12, 14, 12, 22, Pal.WHITE)
+			_circle(img, 12, 9, 7, Pal.NEON_PINK)
+			_ring(img, 12, 9, 4, Pal.WHITE)
+			_ring(img, 12, 9, 2, Pal.WHITE)
+		# ---- amuletos poco comunes
+		"contrabandista":
+			_rect(img, 9, 4, 6, 4, Pal.WOOD_DARK)
+			_rect(img, 10, 5, 4, 3, CLEAR)
+			_rect(img, 2, 8, 20, 13, Pal.WOOD)
+			_rect(img, 6, 8, 2, 13, Pal.WOOD_DARK)
+			_rect(img, 16, 8, 2, 13, Pal.WOOD_DARK)
+			_rect(img, 11, 12, 2, 3, Pal.GOLD)
+			_rect(img, 2, 9, 20, 1, Pal.WOOD_LIGHT)
+		"bandoneon":
+			_rect(img, 1, 6, 5, 13, Pal.CHARCOAL)
+			_rect(img, 18, 6, 5, 13, Pal.CHARCOAL)
+			for x in range(6, 18):
+				_rect(img, x, 7 + (x % 2), 1, 11 - (x % 2) * 2, Pal.MULT if x % 2 == 0 else Pal.MULT_DARK)
+			for p in [[3, 9], [3, 12], [3, 15], [20, 9], [20, 12], [20, 15]]:
+				_px(img, p[0], p[1], Pal.IVORY)
+		"reloj_de_bolsillo":
+			_rect(img, 11, 2, 2, 3, Pal.GOLD)
+			_circle(img, 12, 13, 8.5, Pal.GOLD)
+			_circle(img, 12, 13, 6.5, Pal.IVORY)
+			_line(img, 12, 13, 12, 8, Pal.INK)
+			_line(img, 12, 13, 15, 15, Pal.INK)
+			_px(img, 12, 13, Pal.MULT)
+		"los_gemelos":
+			_domino(img, 3, 4, 3, 3)
+			_domino(img, 13, 4, 3, 3)
+		"el_diario":
+			_rect(img, 3, 4, 18, 16, Pal.IVORY)
+			_rect(img, 5, 6, 14, 2, Pal.CHARCOAL)
+			_rect(img, 5, 10, 6, 6, Pal.GRAY)
+			for y in [10, 12, 14, 17]:
+				_rect(img, 13, y, 6, 1, Pal.GRAY)
+			_rect(img, 5, 17, 6, 1, Pal.GRAY)
+			_rect(img, 12, 4, 1, 16, Pal.IVORY_SHADE)
+		"el_sereno":
+			_circle(img, 18, 5, 3, Pal.GOLD_LIGHT)
+			_circle(img, 19, 4, 2.5, CLEAR)
+			_ellipse(img, 10, 15, 7, 5, Pal.GRAY_LIGHT)
+			_rect(img, 15, 11, 7, 4, Pal.GRAY_LIGHT)
+			_circle(img, 9, 15, 2, Pal.CHARCOAL)
+			_ring(img, 4, 10, 2, Pal.GOLD)
+		"pajarito":
+			var y := Color("f0c84a")
+			_poly(img, [[6, 13], [1, 10], [2, 16]], y.darkened(0.2))
+			_ellipse(img, 11, 14, 6.5, 5, y)
+			_circle(img, 16, 9, 3.6, y)
+			_px(img, 19, 9, Pal.ORANGE)
+			_px(img, 20, 9, Pal.ORANGE)
+			_px(img, 17, 8, Pal.INK)
+			_ellipse(img, 10, 14, 3.5, 2, y.darkened(0.2))
+			_line(img, 10, 19, 9, 22, Pal.ORANGE)
+			_line(img, 13, 19, 13, 22, Pal.ORANGE)
+		"paraguas":
+			_circle(img, 12, 12, 10, Pal.MULT)
+			_rect(img, 1, 12, 23, 12, CLEAR)
+			_line(img, 12, 3, 7, 11, Pal.MULT_LIGHT)
+			_line(img, 12, 3, 17, 11, Pal.MULT_LIGHT)
+			_line(img, 12, 4, 12, 20, Pal.CHARCOAL)
+			_px(img, 11, 21, Pal.CHARCOAL)
+			_px(img, 10, 20, Pal.CHARCOAL)
+		"abanico":
+			for i in 6:
+				var a0 := PI + i * PI / 6.0
+				var a1 := a0 + PI / 6.0
+				_poly(img, [[12, 19], [12 + cos(a0) * 11, 19 + sin(a0) * 11], [12 + cos(a1) * 11, 19 + sin(a1) * 11]],
+						Pal.NEON_PINK if i % 2 == 0 else Pal.NEON_PURPLE)
+			_circle(img, 12, 19, 2, Pal.GOLD)
+		"la_pava":
+			_line(img, 8, 9, 12, 5, Pal.CHARCOAL)
+			_line(img, 12, 5, 16, 9, Pal.CHARCOAL)
+			_ellipse(img, 11, 16, 8, 6, Pal.GRAY_LIGHT)
+			_ellipse(img, 11, 10, 4, 1.5, Pal.GRAY)
+			_poly(img, [[17, 15], [22, 9], [23, 11], [19, 18]], Pal.GRAY_LIGHT)
+			_px(img, 22, 6, Color(Pal.WHITE, 0.8))
+			_px(img, 21, 4, Color(Pal.WHITE, 0.8))
+			_ellipse(img, 11, 19, 3, 1, Pal.ORANGE)
+		"el_joyero":
+			_ring(img, 12, 16, 6, Pal.GOLD)
+			_ring(img, 12, 16, 5, Pal.GOLD_DARK)
+			_poly(img, [[7, 7], [12, 2], [17, 7], [12, 12]], Pal.CHIPS_LIGHT)
+			_poly(img, [[7, 7], [12, 2], [12, 7]], Pal.WHITE)
+		"la_cantera":
+			_ellipse(img, 7, 19, 5, 3.5, Pal.GRAY)
+			_line(img, 7, 19, 17, 6, Pal.WOOD_LIGHT, 2)
+			_line(img, 9, 3, 15, 5, Pal.GRAY_LIGHT, 2)
+			_line(img, 15, 5, 21, 11, Pal.GRAY_LIGHT, 2)
+		"prestamista":
+			for i in 4:
+				_ellipse(img, 12, 19 - i * 3, 7, 2.5, Pal.GOLD)
+				_rect(img, 5, 19 - i * 3, 15, 1, Pal.GOLD_DARK)
+			_text(img, 11, 6, "$", Pal.GOLD_DARK)
+		"partitura":
+			_rect(img, 3, 4, 18, 16, Pal.IVORY)
+			for y in [7, 9, 11, 13, 15]:
+				_rect(img, 4, y, 16, 1, Pal.GRAY_LIGHT)
+			_circle(img, 8, 14, 1.6, Pal.INK)
+			_line(img, 9, 14, 9, 7, Pal.INK)
+			_circle(img, 14, 12, 1.6, Pal.INK)
+			_line(img, 15, 12, 15, 5, Pal.INK)
+			_line(img, 9, 7, 15, 5, Pal.INK)
+		# ---- amuletos raros
+		"la_yapa":
+			_circle(img, 9, 6, 2.5, Pal.GOLD)
+			_circle(img, 15, 6, 2.5, Pal.GOLD)
+			_rect(img, 4, 10, 16, 12, Pal.MULT)
+			_rect(img, 3, 8, 18, 3, Pal.MULT_LIGHT)
+			_rect(img, 11, 8, 2, 14, Pal.GOLD)
+		"la_ola":
+			_poly(img, [[1, 21], [1, 15], [5, 8], [12, 4], [19, 6], [22, 11], [18, 10], [15, 11], [14, 15], [18, 21]], Pal.CHIPS)
+			_line(img, 5, 9, 12, 5, Pal.CHIPS_LIGHT)
+			_line(img, 12, 5, 19, 7, Pal.WHITE)
+			_px(img, 21, 13, Pal.WHITE)
+			_px(img, 19, 14, Pal.WHITE)
+		"el_puente":
+			_rect(img, 1, 9, 22, 3, Pal.GRAY_LIGHT)
+			_rect(img, 3, 12, 3, 8, Pal.GRAY)
+			_rect(img, 18, 12, 3, 8, Pal.GRAY)
+			_ring(img, 12, 19, 6, Pal.GRAY)
+			_rect(img, 1, 20, 22, 2, Pal.CHIPS)
+			for x in range(2, 23, 3):
+				_px(img, x, 8, Pal.GRAY_LIGHT)
+		"telescopio":
+			_line(img, 11, 13, 6, 22, Pal.CHARCOAL)
+			_line(img, 11, 13, 11, 22, Pal.CHARCOAL)
+			_line(img, 11, 13, 16, 22, Pal.CHARCOAL)
+			_line(img, 4, 16, 18, 6, Pal.GOLD_DARK, 3)
+			_circle(img, 19, 5, 2.5, Pal.CHIPS_LIGHT)
+			_px(img, 4, 3, Pal.WHITE)
+			_px(img, 8, 6, Pal.GOLD_LIGHT)
+		"bola_de_nieve":
+			_circle(img, 12, 13, 8.5, Pal.WHITE)
+			_circle(img, 14, 15, 5, Color("dfeef5"))
+			for p in [[8, 9], [15, 8], [10, 16], [17, 13]]:
+				_px(img, p[0], p[1], Pal.CHIPS_LIGHT)
+		"gato_negro":
+			var k := Color("1a1622")
+			_poly(img, [[5, 10], [5, 2], [10, 7]], k)
+			_poly(img, [[19, 10], [19, 2], [14, 7]], k)
+			_circle(img, 12, 13, 8, k)
+			_rect(img, 8, 11, 2, 2, Pal.GOLD_LIGHT)
+			_rect(img, 14, 11, 2, 2, Pal.GOLD_LIGHT)
+			_px(img, 9, 11, Pal.INK)
+			_px(img, 15, 11, Pal.INK)
+			_px(img, 12, 15, Pal.NEON_PINK)
+			for p in [[5, 15], [4, 17], [19, 15], [20, 17]]:
+				_px(img, p[0], p[1], Pal.GRAY)
+		"sombrero_de_copa":
+			_rect(img, 7, 3, 10, 14, Pal.CHARCOAL)
+			_rect(img, 7, 13, 10, 2, Pal.MULT)
+			_rect(img, 3, 17, 18, 2, Pal.CHARCOAL)
+			_rect(img, 8, 4, 1, 8, Pal.GRAY_DARK)
+			_px(img, 20, 5, Pal.GOLD_LIGHT)
+			_px(img, 21, 6, Pal.GOLD_LIGHT)
+			_px(img, 3, 9, Pal.GOLD_LIGHT)
+		# ---- amuletos legendarios
+		"rey_de_la_mesa":
+			_rect(img, 5, 7, 14, 4, Pal.GOLD)
+			_poly(img, [[5, 8], [5, 2], [9, 7]], Pal.GOLD)
+			_poly(img, [[8, 8], [12, 1], [16, 8]], Pal.GOLD)
+			_poly(img, [[15, 7], [19, 2], [19, 8]], Pal.GOLD)
+			_px(img, 12, 2, Pal.MULT_LIGHT)
+			_rect(img, 3, 13, 18, 8, Pal.IVORY)
+			_rect(img, 12, 14, 1, 6, Pal.IVORY_SHADE)
+			for p in [[6, 15], [8, 17], [6, 19], [16, 16], [18, 18]]:
+				_px(img, p[0], p[1], Pal.MULT)
+		"reloj_de_arena":
+			_rect(img, 5, 2, 14, 2, Pal.WOOD)
+			_rect(img, 5, 20, 14, 2, Pal.WOOD)
+			_poly(img, [[7, 4], [17, 4], [12, 12]], Color("cfe6ec"))
+			_poly(img, [[12, 12], [6, 20], [18, 20]], Color("cfe6ec"))
+			_poly(img, [[10, 7], [14, 7], [12, 11]], Pal.GOLD_LIGHT)
+			_poly(img, [[12, 14], [8, 20], [16, 20]], Pal.GOLD_LIGHT)
+			_rect(img, 5, 4, 1, 16, Pal.WOOD_DARK)
+			_rect(img, 18, 4, 1, 16, Pal.WOOD_DARK)
+		"fenix":
+			_poly(img, [[12, 12], [1, 3], [4, 12], [2, 16]], Pal.ORANGE)
+			_poly(img, [[12, 12], [23, 3], [20, 12], [22, 16]], Pal.ORANGE)
+			_poly(img, [[12, 12], [4, 7], [7, 13]], Pal.MULT)
+			_poly(img, [[12, 12], [20, 7], [17, 13]], Pal.MULT)
+			_poly(img, [[9, 17], [12, 23], [15, 17]], Pal.MULT)
+			_ellipse(img, 12, 14, 3, 5, Pal.GOLD)
+			_circle(img, 12, 7, 2.5, Pal.GOLD_LIGHT)
+			_px(img, 12, 7, Pal.INK)
+			_px(img, 12, 3, Pal.ORANGE)
+		"alquimista":
+			_rect(img, 10, 1, 4, 2, Pal.WOOD)
+			_rect(img, 10, 3, 4, 6, Color("cfe6ec"))
+			_circle(img, 12, 15, 7.5, Color("cfe6ec"))
+			_ellipse(img, 12, 17, 6, 4.5, Pal.NEON_PURPLE)
+			_px(img, 10, 15, Pal.WHITE)
+			_px(img, 14, 17, Pal.WHITE)
+			_px(img, 12, 11, Pal.WHITE)
+		# ---- estampitas nuevas
+		"resta":
+			_text(img, 1, 7, "-", Pal.MULT, 2)
+			_text(img, 11, 7, "1", Pal.MULT, 2)
+		"trueque":
+			_line(img, 4, 8, 17, 8, Pal.CHIPS, 2)
+			_poly(img, [[17, 4], [22, 8.5], [17, 13]], Pal.CHIPS)
+			_line(img, 7, 16, 20, 16, Pal.MULT, 2)
+			_poly(img, [[7, 12], [2, 16.5], [7, 21]], Pal.MULT)
+		"doble":
+			_domino(img, 8, 4, 2, 2)
+			_px(img, 4, 6, Pal.GOLD_LIGHT)
+			_px(img, 19, 16, Pal.GOLD_LIGHT)
+		"santo":
+			_ellipse(img, 12, 4, 7, 2.5, Pal.GOLD_LIGHT)
+			_ellipse(img, 12, 4, 4.5, 1, CLEAR)
+			_domino(img, 3, 8, 1, 5)
+			_domino(img, 13, 8, 3, 4)
+		"caridad":
+			_circle(img, 8, 9, 4.5, Pal.MULT)
+			_circle(img, 16, 9, 4.5, Pal.MULT)
+			_poly(img, [[3.5, 10], [20.5, 10], [12, 21]], Pal.MULT)
+			_text(img, 11, 9, "$", Pal.GOLD_LIGHT)
+		"maestro":
+			_poly(img, [[1, 9], [12, 4], [23, 9], [12, 14]], Pal.CHARCOAL)
+			_rect(img, 7, 11, 10, 6, Pal.CHARCOAL.lightened(0.15))
+			_line(img, 12, 9, 20, 10, Pal.GOLD)
+			_line(img, 20, 10, 20, 17, Pal.GOLD)
+			_px(img, 20, 18, Pal.GOLD_LIGHT)
+		"tiempo":
+			_circle(img, 12, 12, 9.5, Pal.IVORY)
+			_ring(img, 12, 12, 9, Pal.CHARCOAL)
+			_line(img, 12, 12, 12, 6, Pal.INK)
+			_line(img, 12, 12, 16, 14, Pal.INK)
+			for p in [[12, 4], [20, 12], [12, 20], [4, 12]]:
+				_px(img, p[0], p[1], Pal.CHARCOAL)
+			_px(img, 12, 12, Pal.MULT)
+		"viento":
+			_line(img, 2, 8, 15, 8, Pal.CHIPS_LIGHT, 2)
+			_ring(img, 16, 5, 3, Pal.CHIPS_LIGHT)
+			_line(img, 4, 14, 19, 14, Pal.CHIPS_LIGHT, 2)
+			_ring(img, 19, 17, 3, Pal.CHIPS_LIGHT)
+			_line(img, 2, 19, 10, 19, Pal.CHIPS_LIGHT)
+			_poly(img, [[4, 2], [9, 3], [5, 6]], Color("5aa24a"))
+		"rayo":
+			_circle(img, 7, 9, 4, Pal.GRAY_LIGHT)
+			_circle(img, 13, 6, 5, Pal.GRAY_LIGHT)
+			_circle(img, 18, 9, 4, Pal.GRAY_LIGHT)
+			_rect(img, 5, 9, 15, 4, Pal.GRAY_LIGHT)
+			_poly(img, [[12, 12], [8, 18], [11, 18], [9, 23], [16, 15], [13, 15], [15, 12]], Pal.GOLD_LIGHT)
+		"fe":
+			_ellipse(img, 12, 5, 2.5, 4, Pal.ORANGE)
+			_px(img, 12, 6, Pal.GOLD_LIGHT)
+			_rect(img, 9, 10, 6, 11, Pal.IVORY)
+			_rect(img, 13, 10, 2, 11, Pal.IVORY_SHADE)
+			_rect(img, 6, 20, 12, 2, Pal.GOLD)
+		"diablo":
+			_poly(img, [[5, 9], [3, 1], [10, 6]], Pal.MULT_DARK)
+			_poly(img, [[19, 9], [21, 1], [14, 6]], Pal.MULT_DARK)
+			_circle(img, 12, 13, 8, Pal.MULT)
+			_line(img, 7, 10, 10, 12, Pal.GOLD_LIGHT)
+			_line(img, 17, 10, 14, 12, Pal.GOLD_LIGHT)
+			_line(img, 8, 16, 16, 16, Pal.INK)
+			_px(img, 8, 15, Pal.INK)
+			_px(img, 16, 15, Pal.INK)
+		"logro":
+			_rect(img, 6, 3, 12, 9, Pal.GOLD)
+			_ring(img, 5, 7, 3, Pal.GOLD)
+			_ring(img, 19, 7, 3, Pal.GOLD)
+			_ellipse(img, 12, 11, 6, 4, Pal.GOLD)
+			_rect(img, 8, 4, 2, 7, Pal.GOLD_LIGHT)
+			_rect(img, 11, 14, 2, 4, Pal.GOLD_DARK)
+			_rect(img, 7, 18, 10, 3, Pal.WOOD)
+			_rect(img, 9, 19, 6, 1, Pal.GOLD_LIGHT)
+			_px(img, 12, 6, Pal.WHITE)
+		# ---- capos nuevos
+		"el_cura":
+			_face(img, Pal.CHARCOAL)
+			_ellipse(img, 12, 5, 5, 3, Pal.CHARCOAL)
+			_rect(img, 3, 6, 18, 2, Pal.CHARCOAL)
+			_mouth(img)
+			_rect(img, 11, 20, 2, 2, Pal.WHITE)
+		"la_bruja":
+			_rect(img, 6, 8, 2, 12, Pal.CHARCOAL)
+			_rect(img, 16, 8, 2, 12, Pal.CHARCOAL)
+			_face(img, Pal.CHARCOAL)
+			_poly(img, [[6, 7], [15, 0], [18, 7]], Pal.NEON_PURPLE)
+			_rect(img, 3, 7, 18, 2, Pal.NEON_PURPLE.darkened(0.3))
+			_px(img, 15, 14, Color("5aa24a"))
+			_rect(img, 10, 16, 4, 1, Pal.NEON_PURPLE.darkened(0.4))
+			_px(img, 13, 15, Pal.NEON_PURPLE.darkened(0.4))
+		"el_borracho":
+			_face(img, Pal.WOOD_LIGHT)
+			_px(img, 7, 5, Pal.WOOD_LIGHT)
+			_px(img, 16, 5, Pal.WOOD_LIGHT)
+			_rect(img, 8, 12, 3, 1, Pal.INK)
+			_rect(img, 13, 12, 3, 1, Pal.INK)
+			_rect(img, 11, 13, 2, 2, Pal.MULT_LIGHT)
+			_px(img, 8, 14, Color("e88a8a"))
+			_px(img, 15, 14, Color("e88a8a"))
+			_mouth(img)
+			_rect(img, 18, 14, 3, 8, Color("3c7a32"))
+			_rect(img, 19, 11, 1, 3, Color("3c7a32"))
+		"el_comisario":
+			_face(img)
+			_rect(img, 6, 3, 12, 5, Pal.CHIPS_DARK)
+			_rect(img, 6, 8, 13, 1, Pal.INK)
+			_px(img, 12, 5, Pal.GOLD_LIGHT)
+			_px(img, 11, 5, Pal.GOLD)
+			_px(img, 13, 5, Pal.GOLD)
+			_rect(img, 9, 15, 6, 1, Pal.WOOD_DARK)
+			_px(img, 8, 16, Pal.WOOD_DARK)
+			_px(img, 15, 16, Pal.WOOD_DARK)
+		"la_duquesa":
+			_ellipse(img, 12, 7, 7, 4, Color("d8b04a"))
+			_face(img, Color("d8b04a"))
+			_circle(img, 12, 3, 2.5, Color("d8b04a"))
+			_px(img, 9, 5, Pal.GOLD_LIGHT)
+			_px(img, 12, 4, Pal.CHIPS_LIGHT)
+			_px(img, 15, 5, Pal.GOLD_LIGHT)
+			_rect(img, 10, 16, 4, 1, Pal.MULT)
+			for x in range(7, 18, 2):
+				_px(img, x, 20, Pal.WHITE)
+		"el_mozo":
+			_face(img, Pal.INK)
+			_px(img, 9, 6, Pal.GRAY)
+			_rect(img, 6, 21, 12, 3, Pal.WHITE)
+			_poly(img, [[8, 19], [12, 21], [8, 23]], Pal.MULT_DARK)
+			_poly(img, [[16, 19], [12, 21], [16, 23]], Pal.MULT_DARK)
+			_rect(img, 10, 15, 4, 1, Pal.INK)
+			_mouth(img)
+		"el_patron":
+			_face(img)
+			_hat(img, Color("2a2a2a"), Pal.IVORY)
+			_mouth(img)
+			_line(img, 13, 16, 20, 15, Pal.WOOD, 1)
+			_px(img, 21, 15, Pal.ORANGE)
+			_px(img, 21, 12, Pal.GRAY_LIGHT)
+			_px(img, 20, 10, Pal.GRAY_LIGHT)
+			_px(img, 11, 16, Pal.GOLD_LIGHT)
+		_:
+			return false
+	return true

@@ -56,7 +56,7 @@ static func evaluate(chain: Chain, placements: Array[Placement], levels: Diction
 	if placements.is_empty():
 		return PlayResult.invalid("Elegí al menos una ficha.")
 	if placements.size() > max_tiles:
-		return PlayResult.invalid("Máximo %d fichas por turno." % max_tiles)
+		return PlayResult.invalid(Lang.t("Máximo %d fichas por turno.") % max_tiles)
 
 	var seen: Array[Tile] = []
 	var after := chain.clone()
@@ -67,7 +67,7 @@ static func evaluate(chain: Chain, placements: Array[Placement], levels: Diction
 		seen.append(p.tile)
 		var path := after.place(p.tile, p.side)
 		if path.is_empty():
-			return PlayResult.invalid("%s no encaja en ese extremo." % p.tile)
+			return PlayResult.invalid(Lang.t("%s no encaja en ese extremo.") % p.tile)
 		paths.append(path)
 
 	var jugada := detect(after, placements, paths)
@@ -86,10 +86,15 @@ static func evaluate(chain: Chain, placements: Array[Placement], levels: Diction
 	if capo:
 		capo.modify_base(result)
 
+	var shielded := false
+	for am in amuletos:
+		shielded = shielded or am.prevents_debuff()
+	var chip_factor := capo.tile_chip_factor() if capo else 1.0
+	var enhancements_on := not (capo and capo.blocks_enhancements())
 	for i in placements.size():
 		var tile := placements[i].tile
 		result.current_tile = i
-		if capo and capo.is_debuffed(tile):
+		if capo and capo.is_debuffed(tile) and not shielded:
 			result.mark(capo.display_name, "debuff")
 			continue
 		var reps := 1
@@ -98,14 +103,18 @@ static func evaluate(chain: Chain, placements: Array[Placement], levels: Diction
 		for r in reps:
 			if r > 0:
 				result.mark("¡Otra vez!", "retrigger")
-			result.add_chips(str(tile), tile.pips())
-			_apply_enhancement(result, tile)
+			result.add_chips(str(tile), tile.pips() * chip_factor)
+			if enhancements_on:
+				_apply_enhancement(result, tile)
 			for am in amuletos:
 				am.on_tile_scored(result, tile, ctx)
 	result.current_tile = -1
 
 	for am in amuletos:
 		am.on_play_scored(result, ctx)
+	var bonus := float(extra.get("bonus_xmult", 1.0))
+	if bonus != 1.0:
+		result.times_mult("Estampita de la Fe", bonus)
 
 	result.total = int(floor(result.chips * result.mult))
 	return result

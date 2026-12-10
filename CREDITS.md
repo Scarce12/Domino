@@ -8,10 +8,12 @@ Todo asset de terceros se registra acá **antes** de agregarlo al proyecto.
 
 ## Motor
 
-- [Godot Engine](https://godotengine.org): licencia MIT. Hay que incluir su aviso de licencia en los créditos del juego.
+- [Godot Engine](https://godotengine.org): licencia MIT. Su aviso de licencia se muestra en el juego (menú principal → Créditos).
 
 ## Hecho para el juego (sin licencias de terceros)
 
 - **Arte pixel art** (fichas, cartas, íconos, retratos, paneles): generado por código en `src/game/art/`.
-- **Efectos de sonido y música**: sintetizados desde cero con `tools/gen_audio.py` (Python + numpy), sin samples externos.
+- **Efectos de sonido y música** (4 temas: bar, menú, tienda, Capo): sintetizados desde cero con `tools/gen_audio.py` (Python + numpy), sin samples externos.
+- **Traducciones** (inglés y portugués de Brasil): `tools/i18n_build.py`.
+- **Arte de la tienda de Steam e ícono**: compuestos con el mismo pixel art por `tools/store_art.gd`.
 - **Shaders** (fondo, CRT, brillos de fichas): escritos para el proyecto en `assets/shaders/`.

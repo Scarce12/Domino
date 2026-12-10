@@ -35,11 +35,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	_refresh()
-	Sfx.music_muffled(true)
-
-
-func _exit_tree() -> void:
-	Sfx.music_muffled(false)
 
 
 # ---------------------------------------------------------------- construcción
@@ -72,7 +67,7 @@ func _build() -> void:
 	head.add_child(pframe)
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", -2)
-	names.add_child(UI.label("Mesa %d/%d" % [run.mesa, RunState.MESAS], UI.SMALL, Pal.CHALK_DIM))
+	names.add_child(UI.label(Lang.t("Mesa %d/%d") % [run.mesa, RunState.MESAS], UI.SMALL, Pal.CHALK_DIM))
 	names.add_child(UI.label(run.rival_name(), UI.SMALL, Pal.NEON_PINK if run.is_capo_round() else Pal.GOLD_LIGHT))
 	head.add_child(names)
 	v.add_child(head)
@@ -111,20 +106,20 @@ func _build() -> void:
 	add_child(card_bar)
 
 	lbl_msg = UI.label("", UI.SMALL, Pal.CHALK, HORIZONTAL_ALIGNMENT_CENTER)
-	lbl_msg.position = Vector2(RIGHT_X, 52)
+	lbl_msg.position = Vector2(RIGHT_X, 60)
 	lbl_msg.size = Vector2(RIGHT_W, 14)
 	add_child(lbl_msg)
 
 	var counter := PanelContainer.new()
 	counter.add_theme_stylebox_override("panel", PixelArt.frame_style(Pal.FELT_DARK, 6))
-	counter.position = Vector2(RIGHT_X, 70)
-	counter.size = Vector2(RIGHT_W, 240)
+	counter.position = Vector2(RIGHT_X, 76)
+	counter.size = Vector2(RIGHT_W, 236)
 	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(counter)
 	offers_box = HBoxContainer.new()
 	offers_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	offers_box.add_theme_constant_override("separation", 12)
-	offers_box.position = Vector2(RIGHT_X, 84)
+	offers_box.position = Vector2(RIGHT_X, 86)
 	offers_box.size = Vector2(RIGHT_W, 220)
 	add_child(offers_box)
 
@@ -154,11 +149,11 @@ func _refresh() -> void:
 	var lv: Array[String] = []
 	for j in run.levels:
 		if run.levels[j] > 1:
-			lv.append("%s nv.%d" % [Scoring.NAMES[j], run.levels[j]])
+			lv.append(Lang.t("%s nv.%d") % [Scoring.NAMES[j], run.levels[j]])
 	lbl_levels.text = "\n".join(lv) if not lv.is_empty() else "Todas en nivel 1"
-	btn_reroll.text = "Barajar $%d" % shop.reroll_cost
+	btn_reroll.text = Lang.t("Barajar $%d") % shop.reroll_cost
 	btn_reroll.disabled = run.money < shop.reroll_cost
-	btn_collection.text = "Colección (%d)" % run.collection.size()
+	btn_collection.text = Lang.t("Colección (%d)") % run.collection.size()
 	card_bar.refresh()
 
 	for c in offers_box.get_children():
@@ -195,7 +190,7 @@ func _offer_slot(i: int) -> Control:
 		if b == MOUSE_BUTTON_LEFT:
 			_on_buy(i))
 	holder.add_child(card)
-	var name_label := UI.label(card.title.replace("Tiza: ", "").replace("Estampita del ", "").replace("Estampita de la ", "")
+	var name_label := UI.label(card.title.replace(Lang.t("Tiza: %s") % "", "").replace("Estampita del ", "").replace("Estampita de la ", "")
 			.replace("Sobre de ", ""), UI.SMALL, card.title_color, HORIZONTAL_ALIGNMENT_CENTER)
 	name_label.custom_minimum_size = Vector2(76, 0)
 	name_label.clip_text = true
@@ -227,16 +222,17 @@ func _on_buy(i: int) -> void:
 	var offer: Dictionary = shop.offers[i]
 	var slot_pos: Vector2 = offers_box.get_child(i).get_global_rect().get_center()
 	var choices := shop.buy(i)
+	Profile.check_run(run)
 	Sfx.play("buy")
 	Fx.burst(fx_layer, slot_pos, Pal.GOLD, 16, 90)
 	Fx.float_text(fx_layer, "-$%d" % offer["price"], lbl_money.get_global_rect().get_center() + Vector2(0, -16), Pal.MULT_LIGHT)
 	match offer["kind"]:
 		"amuleto":
-			_msg("Compraste %s." % offer["amuleto"].display_name)
+			_msg(Lang.t("Compraste %s.") % offer["amuleto"].display_name)
 		"tiza":
-			_msg("%s sube al nivel %d." % [Scoring.NAMES[offer["jugada"]], run.levels[offer["jugada"]]])
+			_msg(Lang.t("%s sube al nivel %d.") % [Scoring.NAMES[offer["jugada"]], run.levels[offer["jugada"]]])
 		"estampita":
-			_msg("Guardaste %s. Usala durante una ronda." % Estampitas.display_name(offer["id"]))
+			_msg(Lang.t("Guardaste %s. Usala durante una ronda.") % Estampitas.display_name(offer["id"]))
 	_refresh()
 	if offer["kind"] == "sobre":
 		_open_pack(offer["id"], choices)
@@ -258,13 +254,13 @@ func _on_amuleto(index: int, button: int) -> void:
 	var am := run.amuletos[index]
 	if _sell_pending != index:
 		_sell_pending = index
-		_msg("Clic de nuevo en %s para venderlo por %s." % [am.display_name, UI.money_text(Shop.sell_value(am))])
+		_msg(Lang.t("Clic de nuevo en %s para venderlo por %s.") % [am.display_name, UI.money_text(Shop.sell_value(am))])
 		Sfx.play("pick")
 		return
 	_sell_pending = -1
 	shop.sell(index)
 	Sfx.play("money")
-	_msg("Vendiste %s." % am.display_name)
+	_msg(Lang.t("Vendiste %s.") % am.display_name)
 	_refresh()
 
 
@@ -274,14 +270,15 @@ func _on_consumable(index: int, button: int) -> void:
 	if button == MOUSE_BUTTON_RIGHT:
 		shop.sell_consumable(index)
 		Sfx.play("money")
-		_msg("Vendiste %s por $1." % Estampitas.display_name(id))
+		_msg(Lang.t("Vendiste %s por $1.") % Estampitas.display_name(id))
 		_refresh()
 		return
 	if Estampitas.DEFS[id]["max"] == 0:
-		var err := run.use_consumable(index, [] as Array[Tile])
+		var err := run.use_consumable(index, [] as Array[Tile], false)
 		if err == "":
 			Sfx.play("estampita")
-			_msg("Usaste %s." % Estampitas.display_name(id))
+			Profile.on_estampita_used()
+			_msg(Lang.t("Usaste %s.") % Estampitas.display_name(id))
 			_refresh()
 			return
 	_msg("Esta estampita se usa durante una ronda (clic derecho: vender por $1).", true)
@@ -362,11 +359,11 @@ func _take_choice(choice: Dictionary, pos: Vector2) -> void:
 	match choice["kind"]:
 		"tile":
 			var t: Tile = choice["tile"]
-			_msg("[%d|%d] se suma a tu colección." % [t.a, t.b])
+			_msg(Lang.t("[%d|%d] se suma a tu colección.") % [t.a, t.b])
 		"estampita":
-			_msg("Guardaste %s." % Estampitas.display_name(choice["id"]))
+			_msg(Lang.t("Guardaste %s.") % Estampitas.display_name(choice["id"]))
 		"tiza":
-			_msg("%s sube al nivel %d." % [Scoring.NAMES[choice["jugada"]], run.levels[choice["jugada"]]])
+			_msg(Lang.t("%s sube al nivel %d.") % [Scoring.NAMES[choice["jugada"]], run.levels[choice["jugada"]]])
 	_refresh()
 
 
@@ -393,7 +390,7 @@ func _show_collection() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
-	v.add_child(UI.label("Tu colección: %d fichas" % run.collection.size(), UI.SMALL, Pal.GOLD_LIGHT,
+	v.add_child(UI.label(Lang.t("Tu colección: %d fichas") % run.collection.size(), UI.SMALL, Pal.GOLD_LIGHT,
 			HORIZONTAL_ALIGNMENT_CENTER))
 	var grid := GridContainer.new()
 	grid.columns = 16
@@ -405,6 +402,21 @@ func _show_collection() -> void:
 		var view := TileView.new().setup(t, false, -1, true)
 		grid.add_child(view)
 	v.add_child(grid)
+	v.add_child(HSeparator.new())
+	var info := HBoxContainer.new()
+	info.add_theme_constant_override("separation", 6)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(info)
+	info.add_child(CardView.new().setup_juego(run.juego, false))
+	var col := VBoxContainer.new()
+	col.add_child(UI.label(Juegos.DEFS[run.juego]["name"], UI.SMALL, Pal.GOLD_LIGHT))
+	col.add_child(UI.label(Lang.t("Apuesta %d: %s") % [run.apuesta, Apuestas.display_name(run.apuesta)], UI.SMALL,
+			Color(Apuestas.DEFS[run.apuesta - 1]["color"]).lightened(0.25)))
+	col.add_child(UI.label(Lang.t("Pactos firmados: %d") % run.pactos.size() if not run.pactos.is_empty()
+			else "Sin pactos (se ofrecen al vencer a un Capo)", UI.SMALL, Pal.CHALK_DIM))
+	info.add_child(col)
+	for id in run.pactos:
+		info.add_child(CardView.new().setup_pacto(id))
 	var close := UI.button("Cerrar", Pal.ORANGE)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close.pressed.connect(_close_overlay)

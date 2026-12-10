@@ -12,6 +12,7 @@ const SUITES := [
 
 
 func _initialize() -> void:
+	TranslationServer.set_locale("es")
 	var passed := 0
 	var failed := 0
 	for path in SUITES:

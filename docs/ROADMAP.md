@@ -27,45 +27,42 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 
 **Puerta:** ¿es divertido 10 minutos con cuadrados grises? Si no, se corrige antes de seguir.
 
-## Fase 2 — Vertical slice (6–8 semanas) ← ESTAMOS ACÁ
+## Fase 2 — Vertical slice ✔
 
 - [x] Dirección de arte: paleta de bar de los 70, fuente Monogram, fichas con puntos de colores, cartas e íconos pixel art generados por código
 - [x] Fondo animado con shader (paño, lámpara, humo con dither) y filtro CRT opcional
 - [x] Juice en el puntaje: sonidos que suben de tono, temblor, chispas, textos flotantes, "¡BOOM!" al superar el objetivo
 - [x] Audio: 23 efectos y un loop de jazz de bar, sintetizados (`tools/gen_audio.py`)
-- [x] Contenido: 30 amuletos en 4 rarezas, 9 estampitas, 9 tizas, 3 sobres, 4 mejoras de ficha
-- [x] 9 capos con reglas (uno por mesa, sorteado)
-- [x] Menú principal, pausa, opciones (volúmenes, CRT, temblor, velocidad, pantalla completa) y guardado de la run
-- [x] Simulador actualizado (usa estampitas, sobres y tizas) y rebalanceo: el bot gana ~11 %, mediana mesa 5
-- [ ] Playtest del usuario con la versión nueva
-- [ ] Playtest con 3–5 personas externas
-- [ ] Revisión del arte con ojo humano (posible ayuda de una artista)
+- [x] Menú principal, pausa, opciones y guardado de la run
+- [x] Cartas rediseñadas (marco, ventana con degradé, placa, gemas de rareza)
 
-**Puerta:** alguien externo juega 3 runs seguidas porque quiere.
+## Fase 3 — Producción de contenido ✔ (lo que depende del código)
 
-## Fase 3 — Producción de contenido (12–16 semanas)
+- [x] 70 amuletos, 20 estampitas, 16 Capos, 12 pactos, 6 juegos iniciales, 8 apuestas
+- [x] Perfil con desbloqueos (juegos y apuestas) y 20 logros
+- [x] Música: 4 temas (bar, menú, tienda en bossa, Capo en tango) con fundido entre pantallas
+- [x] Rebalanceo con el simulador: el bot gana ~10 %, mediana mesa 6
+- [ ] **(vos)** Cuenta de Steamworks (USD 100) y página "Próximamente" — ver `docs/STEAM.md`
+- [ ] **(vos)** Tráiler v1 (grabar una run buena con OBS)
 
-- [ ] 70+ amuletos, 20 estampitas, 15+ capos, 12+ pactos, 6 juegos iniciales
-- [ ] Metaprogresión (desbloqueos) y apuestas 1–8
-- [ ] Música y sonido final
-- [ ] Cuenta de Steamworks (USD 100) y **página de Steam "Próximamente"**
-- [ ] Tráiler v1
+## Fase 4 — Demo y Next Fest
 
-## Fase 4 — Demo y Next Fest (4–6 semanas)
+- [x] Modo demo (2 mesas, pantalla final con "Agregar a deseados"): preset de exportación "Windows Demo"
+- [x] Arte de la tienda de Steam e ícono (`store/`, `tools/store_art.gd`)
+- [ ] **(vos)** Subir la demo y anotarse en un Steam Next Fest
+- [ ] **(vos)** Playtest con 3–5 personas externas, juntar feedback y wishlists
 
-- [ ] Demo pública (2 mesas, contenido limitado)
-- [ ] Steam Next Fest (febrero, junio u octubre)
-- [ ] Recolección de feedback y wishlists
+## Fase 5 — Pulido y balance
 
-## Fase 5 — Pulido y balance (6–8 semanas)
+- [x] Logros locales con puente a Steam (se activa al instalar GodotSteam)
+- [x] Traducciones: inglés y portugués (Brasil). Chino: necesita una fuente pixel con CJK (pendiente)
+- [x] Mando y Steam Deck: cursor virtual (stick, A, X, Y, B, LB/RB)
+- [x] Builds de Windows (juego y demo) con `tools/exportar.bat`
+- [ ] Balance fino con datos de playtesters reales
+- [ ] **(vos)** Probar en una Steam Deck real
 
-- [ ] Balance con el simulador y con playtesters
-- [ ] Logros y guardado en la nube (GodotSteam)
-- [ ] Traducciones: inglés, portugués (Brasil), chino simplificado
-- [ ] Steam Deck: controles y lectura de texto
-- [ ] Rendimiento y bugs
+## Fase 6 — Lanzamiento ← ESTAMOS ACÁ (lo que queda depende de vos)
 
-## Fase 6 — Lanzamiento
-
-- [ ] Lanzamiento con precio de USD 5–8 y descuento de lanzamiento
+- [ ] **(vos)** Precio (sugerido USD 6,99) y descuento de lanzamiento
+- [ ] **(vos)** Fecha, subida del build con SteamPipe y botón de publicar
 - [ ] Parches durante las primeras 2 semanas

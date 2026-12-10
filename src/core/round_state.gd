@@ -23,11 +23,16 @@ var levels: Dictionary = {}
 var amuletos: Array[Amuleto] = []
 var capo: Capo = null
 var jugadas_played: Array[int] = []
+var discards_used: int = 0
+var collection_size: int = 0
+## Multiplicador extra para la próxima jugada (Estampita de la Fe). Se consume al jugar.
+var bonus_xmult: float = 1.0
 
 
 func _init(collection: Array[Tile], rng: RandomNumberGenerator, p_target: int,
 		p_levels: Dictionary = {}, p_amuletos: Array[Amuleto] = [], p_capo: Capo = null) -> void:
 	pozo = Pozo.new(collection, rng)
+	collection_size = collection.size()
 	target = p_target
 	levels = p_levels
 	amuletos = p_amuletos
@@ -37,6 +42,8 @@ func _init(collection: Array[Tile], rng: RandomNumberGenerator, p_target: int,
 	if capo:
 		capo.modify_round(self)
 	refill_hand()
+	for am in amuletos:
+		am.on_round_start(self)
 
 
 func refill_hand() -> void:
@@ -56,15 +63,22 @@ func preview(placements: Array[Placement]) -> PlayResult:
 	var sides := allowed_sides()
 	for p in placements:
 		if not hand.has(p.tile):
-			return PlayResult.invalid("%s no está en tu mano." % p.tile)
+			return PlayResult.invalid(Lang.t("%s no está en tu mano.") % p.tile)
 		if not sides.has(p.side):
-			return PlayResult.invalid("%s: no se puede jugar de ese lado." % capo.display_name)
+			return PlayResult.invalid(Lang.t("%s: no se puede jugar de ese lado.") % capo.display_name)
 	var extra := {
 		"turns_left": turns_left,
 		"is_last_turn": turns_left == 1,
 		"money": base_money + money_earned,
 		"pozo_size": pozo.size(),
 		"discards_left": discards_left,
+		"discards_used": discards_used,
+		"turn_number": jugadas_played.size(),
+		"hand_left": hand.size() - placements.size(),
+		"collection_size": collection_size,
+		"amuleto_count": amuletos.filter(func(a): return not a.hidden).size(),
+		"distinct_jugadas": _distinct_jugadas(),
+		"bonus_xmult": bonus_xmult,
 	}
 	var result := Scoring.evaluate(chain, placements, levels, amuletos, extra, max_tiles, capo)
 	if result.valid and capo:
@@ -85,6 +99,7 @@ func play(placements: Array[Placement]) -> PlayResult:
 	money_earned += result.money
 	turns_left -= 1
 	jugadas_played.append(result.jugada)
+	bonus_xmult = 1.0
 	for am in amuletos:
 		am.on_played(result, result.ctx)
 	if capo:
@@ -104,8 +119,28 @@ func discard(tiles: Array[Tile]) -> bool:
 		hand.erase(t)
 	pozo.put_bottom(tiles)
 	discards_left -= 1
+	discards_used += 1
+	for am in amuletos:
+		am.on_discard(tiles, self)
 	refill_hand()
 	return true
+
+
+func _distinct_jugadas() -> int:
+	var seen := {}
+	for j in jugadas_played:
+		seen[j] = true
+	return seen.size()
+
+
+## Hay al menos una jugada que el Capo permite (si no, el jugador puede pasar el turno).
+func has_valid_play() -> bool:
+	for m in legal_moves():
+		var typed: Array[Placement] = []
+		typed.assign(m)
+		if preview(typed).valid:
+			return true
+	return false
 
 
 func pass_turn() -> void:

@@ -43,10 +43,17 @@ func _ready() -> void:
 	layer.add_child(_crt)
 
 	Fx.shaker = self
+	Profile.achievement_unlocked.connect(_toast_achievement)
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
-	Sfx.play_music()
 	_show_title()
+
+
+## Al cerrar: soltar los cachés estáticos de texturas para salir sin fugas.
+func _exit_tree() -> void:
+	PixelArt._cache.clear()
+	Icons._cache.clear()
+	Fx.shaker = null
 
 
 func _apply_settings() -> void:
@@ -88,6 +95,7 @@ func _bg_intensity(value: float) -> void:
 
 func _show_title() -> void:
 	_bg_intensity(1.4)
+	Sfx.play_music("menu")
 	var screen := Control.new()
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -131,34 +139,34 @@ func _show_title() -> void:
 	v.add_child(menu)
 	var saved := SaveGame.load_run()
 	if not saved.is_empty():
-		var cont := UI.button("Continuar (mesa %d)" % saved["run"].mesa, Pal.CHIPS)
+		var cont := UI.button(Lang.t("Continuar (mesa %d)") % saved["run"].mesa, Pal.CHIPS)
 		cont.custom_minimum_size = Vector2(170, 26)
 		cont.pressed.connect(func(): _continue_run(saved))
 		menu.add_child(cont)
 	var play := UI.button("Nueva partida", Pal.ORANGE)
 	play.custom_minimum_size = Vector2(170, 26)
+	play.pressed.connect(_show_new_run)
 	menu.add_child(play)
-	var seed_row := HBoxContainer.new()
-	seed_row.add_theme_constant_override("separation", 4)
-	seed_row.add_child(UI.label("Semilla", UI.SMALL, Pal.CHALK_DIM))
-	var seed_input := LineEdit.new()
-	seed_input.placeholder_text = "al azar"
-	seed_input.custom_minimum_size = Vector2(110, 0)
-	seed_input.max_length = 12
-	seed_row.add_child(seed_input)
-	menu.add_child(seed_row)
+	var logros := UI.button(Lang.t("Logros (%d/%d)") % [Profile.achievements.size(), Logros.DEFS.size()], Pal.GRAY_DARK)
+	logros.pressed.connect(_show_achievements)
+	menu.add_child(logros)
 	var options := UI.button("Opciones", Pal.GRAY_DARK)
 	options.pressed.connect(_show_options)
 	menu.add_child(options)
+	var credits := UI.button("Créditos", Pal.GRAY_DARK)
+	credits.pressed.connect(_show_credits)
+	menu.add_child(credits)
 	var quit := UI.button("Salir", Pal.GRAY_DARK)
 	quit.pressed.connect(func(): get_tree().quit())
 	menu.add_child(quit)
-	play.pressed.connect(func():
-		var s := seed_input.text.strip_edges().to_upper()
-		_start_run(s if s != "" else RunState.random_seed()))
-	seed_input.text_submitted.connect(func(_t): play.pressed.emit())
+	if not Input.get_connected_joypads().is_empty():
+		v.add_child(UI.label("Mando: stick mueve - A elige - X marca - Y juega - B vuelve", UI.SMALL,
+				Pal.CHALK_DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	if Demo.ENABLED:
+		v.add_child(UI.label("DEMO - el juego completo tiene 8 mesas", UI.SMALL, Pal.NEON_PINK,
+				HORIZONTAL_ALIGNMENT_CENTER))
 
-	var foot := UI.label("v0.2 - Fase 2", UI.SMALL, Color(Pal.CHALK, 0.3), HORIZONTAL_ALIGNMENT_RIGHT)
+	var foot := UI.label("v%s" % ProjectSettings.get_setting("application/config/version", "0.3"), UI.SMALL, Color(Pal.CHALK, 0.3), HORIZONTAL_ALIGNMENT_RIGHT)
 	foot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	foot.position = Vector2(560, 340)
 	foot.size = Vector2(74, 14)
@@ -188,10 +196,118 @@ func _falling_tile(parent: Control, start_y: float) -> void:
 			_falling_tile(parent, 0.0))
 
 
-func _start_run(seed_text: String) -> void:
-	run = RunState.new(seed_text)
+func _start_run(seed_text: String, juego: String = "clasico", apuesta: int = 1) -> void:
+	run = RunState.create(seed_text, juego, apuesta)
 	Sfx.play("shuffle")
 	_show_round()
+
+
+## Elegir juego inicial, apuesta y semilla antes de empezar.
+func _show_new_run() -> void:
+	var v := _new_overlay(0.75)
+	_overlay.set_meta("closable", true)
+	v.add_child(UI.label("NUEVA PARTIDA", UI.BIG, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(HSeparator.new())
+	var ids: Array = Juegos.ids()
+	var state := {"i": maxi(ids.find(Profile.last_juego), 0), "apuesta": Profile.last_apuesta}
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	v.add_child(row)
+	var prev := UI.button("<", Pal.GRAY_DARK)
+	prev.custom_minimum_size = Vector2(22, 0)
+	prev.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(prev)
+	var card_holder := CenterContainer.new()
+	card_holder.custom_minimum_size = Vector2(PixelArt.CARD_W * 2 + 4, PixelArt.CARD_H * 2 + 6)
+	row.add_child(card_holder)
+	var next := UI.button(">", Pal.GRAY_DARK)
+	next.custom_minimum_size = Vector2(22, 0)
+	next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(next)
+	var info := VBoxContainer.new()
+	info.custom_minimum_size = Vector2(230, 0)
+	info.add_theme_constant_override("separation", 3)
+	row.add_child(info)
+	var name_l := UI.label("", UI.SMALL, Pal.GOLD_LIGHT)
+	info.add_child(name_l)
+	var desc_l := UI.label("", UI.SMALL, Pal.CHALK)
+	desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_l.custom_minimum_size = Vector2(230, 30)
+	info.add_child(desc_l)
+	info.add_child(HSeparator.new())
+	var ap_row := HBoxContainer.new()
+	ap_row.add_theme_constant_override("separation", 4)
+	info.add_child(ap_row)
+	var ap_prev := UI.button("<", Pal.GRAY_DARK)
+	ap_row.add_child(ap_prev)
+	var ap_name := UI.label("", UI.SMALL, Pal.CHALK)
+	ap_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ap_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ap_row.add_child(ap_name)
+	var ap_next := UI.button(">", Pal.GRAY_DARK)
+	ap_row.add_child(ap_next)
+	var ap_desc := UI.label("", UI.SMALL, Pal.CHALK_DIM)
+	ap_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ap_desc.custom_minimum_size = Vector2(230, 0)
+	info.add_child(ap_desc)
+	var seed_row := HBoxContainer.new()
+	seed_row.add_theme_constant_override("separation", 4)
+	seed_row.add_child(UI.label("Semilla", UI.SMALL, Pal.CHALK_DIM))
+	var seed_input := LineEdit.new()
+	seed_input.placeholder_text = "al azar"
+	seed_input.custom_minimum_size = Vector2(110, 0)
+	seed_input.max_length = 12
+	seed_row.add_child(seed_input)
+	info.add_child(seed_row)
+	var buttons := _buttons_row(v)
+	var go := UI.button("Jugar", Pal.ORANGE)
+	buttons.add_child(go)
+	var back := UI.button("Volver", Pal.GRAY_DARK)
+	back.pressed.connect(_close_overlay)
+	buttons.add_child(back)
+
+	var refresh := func():
+		var id: String = ids[state["i"]]
+		var locked := not Profile.is_juego_unlocked(id)
+		for c in card_holder.get_children():
+			c.queue_free()
+		var card := CardView.new().setup_juego(id, locked, 2)
+		card_holder.add_child(card)
+		name_l.text = Juegos.DEFS[id]["name"] if not locked else "Juego bloqueado"
+		desc_l.text = Lang.t(Juegos.DEFS[id]["desc"]) if not locked else Lang.t("Para desbloquear: %s") % Lang.t(Juegos.DEFS[id]["unlock"])
+		var top := Profile.max_apuesta(id)
+		state["apuesta"] = clampi(state["apuesta"], 1, top)
+		var a: int = state["apuesta"]
+		ap_name.text = Lang.t("Apuesta %d: %s") % [a, Apuestas.display_name(a)]
+		ap_name.add_theme_color_override("font_color", Color(Apuestas.DEFS[a - 1]["color"]).lightened(0.2))
+		ap_desc.text = Lang.t(Apuestas.DEFS[a - 1]["desc"]) + (Lang.t(" (más todas las anteriores)") if a > 2 else "")
+		if top < Apuestas.MAX and a == top:
+			ap_desc.text += "\n" + Lang.t("Ganale con este juego para subir la apuesta.")
+		ap_prev.disabled = a <= 1
+		ap_next.disabled = a >= top
+		go.disabled = locked
+	var move := func(d: int):
+		state["i"] = posmod(state["i"] + d, ids.size())
+		Sfx.play("pick", 1.0 + d * 0.05)
+		refresh.call()
+	prev.pressed.connect(move.bind(-1))
+	next.pressed.connect(move.bind(1))
+	ap_prev.pressed.connect(func():
+		state["apuesta"] -= 1
+		refresh.call())
+	ap_next.pressed.connect(func():
+		state["apuesta"] += 1
+		refresh.call())
+	go.pressed.connect(func():
+		var s := seed_input.text.strip_edges().to_upper()
+		Profile.last_juego = ids[state["i"]]
+		Profile.last_apuesta = state["apuesta"]
+		Profile.save_profile()
+		_start_run(s if s != "" else RunState.random_seed(), ids[state["i"]], state["apuesta"]))
+	seed_input.text_submitted.connect(func(_t):
+		if not go.disabled:
+			go.pressed.emit())
+	refresh.call()
 
 
 func _continue_run(saved: Dictionary) -> void:
@@ -206,6 +322,7 @@ func _continue_run(saved: Dictionary) -> void:
 
 func _show_round() -> void:
 	_bg_intensity(1.0)
+	Sfx.play_music("capo" if run.is_capo_round() else "bar")
 	SaveGame.save(run, "round")
 	var s := RoundScreen.new().setup(run)
 	s.round_finished.connect(_on_round_finished)
@@ -213,46 +330,145 @@ func _show_round() -> void:
 
 
 func _on_round_finished(won: bool) -> void:
+	if not won and run.try_revive():
+		Profile.unlock("fenix")
+		_revive_modal()
+		return
 	if not won:
 		run.fail()
 		SaveGame.clear()
 		_show_end()
 		return
+	Profile.on_round_won(run, run.current_round)
 	var defeated := run.rival_name()
+	var was_capo := run.is_capo_round()
 	var lines := run.cash_out()
+	Profile.check_run(run)
+	if Demo.ENABLED and not run.is_over and run.mesa > Demo.MESAS:
+		SaveGame.clear()
+		_cash_out_modal(Lang.t("¡Le ganaste a %s!") % defeated, lines, "Seguir", _show_demo_end)
+		return
 	if not run.is_victory:
 		SaveGame.save(run, "shop")
 	else:
 		SaveGame.clear()
 	var next_text := "Ver resultado" if run.is_victory else "Ir a la tienda"
-	_cash_out_modal("¡Le ganaste a %s!" % defeated, lines, next_text, func():
+	_cash_out_modal(Lang.t("¡Le ganaste a %s!") % defeated, lines, next_text, func():
 		if run.is_victory:
 			_show_end()
+		elif was_capo:
+			_pacto_modal()
 		else:
 			_show_shop())
 
 
+## Después de vencer a un Capo: firmar un pacto (o ninguno).
+func _pacto_modal() -> void:
+	var offers := Pactos.offer(run, 2)
+	if offers.is_empty():
+		_show_shop()
+		return
+	Sfx.play("capo", 0.8)
+	var v := _new_overlay(0.8)
+	var t := UI.label("Un desconocido te ofrece un pacto", UI.BIG, Pal.MULT_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	t.add_theme_color_override("font_outline_color", Pal.INK)
+	t.add_theme_constant_override("outline_size", 4)
+	v.add_child(t)
+	v.add_child(UI.label("Dura toda la run. Pensalo bien.", UI.SMALL, Pal.CHALK_DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(HSeparator.new())
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	for i in offers.size():
+		var id: String = offers[i]
+		var d: Dictionary = Pactos.DEFS[id]
+		var col := VBoxContainer.new()
+		col.custom_minimum_size = Vector2(150, 0)
+		col.add_theme_constant_override("separation", 3)
+		row.add_child(col)
+		var holder := CenterContainer.new()
+		col.add_child(holder)
+		var card := CardView.new().setup_pacto(id, 2)
+		holder.add_child(card)
+		card.modulate.a = 0.0
+		card.create_tween().tween_property(card, "modulate:a", 1.0, Settings.t(0.25)).set_delay(0.15 * i)
+		col.add_child(UI.label(d["name"], UI.SMALL, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER))
+		var good := UI.label(d["good"], UI.SMALL, Color("7ed37e"), HORIZONTAL_ALIGNMENT_CENTER)
+		good.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(good)
+		var bad := UI.label(d["bad"], UI.SMALL, Pal.MULT_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		bad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(bad)
+		var b := UI.button("Firmar", Pal.MULT)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(func():
+			Pactos.sign(id, run)
+			Profile.check_run(run)
+			Sfx.play("boom", 1.2, -4.0)
+			Fx.burst(self, card.get_global_rect().get_center(), Pal.MULT, 30, 120)
+			SaveGame.save(run, "shop")
+			_show_shop())
+		col.add_child(b)
+	var buttons := _buttons_row(v)
+	var skip := UI.button("No firmar nada", Pal.GRAY_DARK)
+	skip.pressed.connect(_show_shop)
+	buttons.add_child(skip)
+
+
+## Fin de la demo: invitación a agregar el juego a la lista de deseados.
+func _show_demo_end() -> void:
+	Profile.on_run_end(run)
+	_bg_intensity(1.4)
+	var v := _new_overlay(0.8)
+	var t := UI.label("¡Terminaste la demo!", UI.BIG, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	t.add_theme_color_override("font_outline_color", Pal.INK)
+	t.add_theme_constant_override("outline_size", 4)
+	v.add_child(t)
+	v.add_child(HSeparator.new())
+	for line in Demo.PITCH:
+		v.add_child(UI.label(line, UI.SMALL, Pal.CHALK, HORIZONTAL_ALIGNMENT_CENTER))
+	var buttons := _buttons_row(v)
+	var wish := UI.button("Agregar a deseados", Pal.ORANGE)
+	wish.pressed.connect(func(): OS.shell_open(Demo.STORE_URL))
+	buttons.add_child(wish)
+	var menu_btn := UI.button("Menú", Pal.GRAY_DARK)
+	menu_btn.pressed.connect(_show_title)
+	buttons.add_child(menu_btn)
+
+
 func _show_shop() -> void:
 	_bg_intensity(0.7)
+	Sfx.play_music("shop")
 	var s := ShopScreen.new().setup(run)
 	s.done.connect(_show_round)
 	_set_screen(s)
 
 
 func _show_end() -> void:
+	Profile.on_run_end(run)
+	var unlocked := Profile.take_new_unlocks()
 	_bg_intensity(1.6 if run.is_victory else 0.5)
-	var title := "¡GANASTE LA RUN!" if run.is_victory else "Perdiste en la mesa %d" % run.mesa
+	var title := "¡GANASTE LA RUN!" if run.is_victory else Lang.t("Perdiste en la mesa %d") % run.mesa
 	var rows: Array = [
 		["Rival", "Todos" if run.is_victory else run.rival_name()],
 		["Rondas ganadas", str(run.rounds_won)],
 		["Mejor jugada", UI.format_number(run.best_play)],
 		["Amuletos", str(run.amuletos.size())],
 		["Fichas en la colección", str(run.collection.size())],
+		["Juego y apuesta", "%s - %s" % [Juegos.DEFS[run.juego]["name"], Apuestas.display_name(run.apuesta)]],
 		["Semilla", run.seed_text],
 	]
+	for id in unlocked:
+		rows.append(["¡Nuevo juego desbloqueado!", Juegos.DEFS[id]["name"]])
+	if run.is_victory and run.apuesta < Apuestas.MAX:
+		rows.append(["¡Nueva apuesta!", Apuestas.display_name(run.apuesta + 1)])
 	var seed_text := run.seed_text
-	_modal(title, rows, "Nueva partida", func(): _start_run(RunState.random_seed()),
-			"Repetir semilla", func(): _start_run(seed_text), Pal.GOLD_LIGHT if run.is_victory else Pal.MULT_LIGHT)
+	var juego := run.juego
+	var apuesta := run.apuesta
+	_modal(title, rows, "Nueva partida", _show_new_run,
+			"Repetir semilla", func(): _start_run(seed_text, juego, apuesta),
+			Pal.GOLD_LIGHT if run.is_victory else Pal.MULT_LIGHT)
 	var menu_btn := UI.button("Menú", Pal.GRAY_DARK)
 	menu_btn.pressed.connect(_show_title)
 	_overlay.find_child("Buttons", true, false).add_child(menu_btn)
@@ -374,7 +590,135 @@ func _cash_out_modal(title: String, lines: Array[Dictionary], button_text: Strin
 	UI.pop(b, 1.15)
 
 
+## La Fénix se quema y te devuelve a la misma ronda.
+func _revive_modal() -> void:
+	Sfx.play("boom", 0.8)
+	Fx.shake(4.0, 0.3)
+	var v := _new_overlay()
+	var t := UI.label("¡La Fénix renace!", UI.BIG, Pal.ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
+	t.add_theme_color_override("font_outline_color", Pal.INK)
+	t.add_theme_constant_override("outline_size", 4)
+	v.add_child(t)
+	var icon := TextureRect.new()
+	icon.texture = ImageTexture.create_from_image(Icons.get_icon("fenix"))
+	icon.custom_minimum_size = Vector2(48, 48)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	v.add_child(icon)
+	v.add_child(UI.label(Lang.t("Se quemó en el intento: volvés a jugar contra %s.") % run.rival_name(), UI.SMALL,
+			Pal.CHALK, HORIZONTAL_ALIGNMENT_CENTER))
+	var buttons := _buttons_row(v)
+	var b := UI.button("Revancha", Pal.ORANGE)
+	b.pressed.connect(func():
+		_close_overlay()
+		_show_round())
+	buttons.add_child(b)
+
+
+## Créditos y licencias (incluye el aviso MIT de Godot, que es obligatorio).
+func _show_credits() -> void:
+	var v := _new_overlay(0.85)
+	_overlay.set_meta("closable", true)
+	v.add_child(UI.label("CRÉDITOS", UI.BIG, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(HSeparator.new())
+	for line in [
+			["Diseño, programación, arte y sonido", "Scarce12"],
+			["Fuente Monogram", "datagoblin (CC0)"],
+			["Motor", "Godot Engine (MIT)"],
+	]:
+		var h := HBoxContainer.new()
+		var l := UI.label(line[0], UI.SMALL, Pal.CHALK_DIM)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var r := UI.label(line[1], UI.SMALL, Pal.CHALK)
+		r.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		h.add_child(r)
+		v.add_child(h)
+	v.add_child(UI.label("Licencia de Godot Engine:", UI.SMALL, Pal.GOLD_LIGHT))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(360, 120)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var text := Engine.get_license_text().replace("\n\n", "\u00a7").replace("\n", " ").replace("\u00a7", "\n\n")
+	var lic := UI.label(text, UI.SMALL, Pal.CHALK_DIM)
+	lic.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lic.custom_minimum_size = Vector2(350, 0)
+	scroll.add_child(lic)
+	var buttons := _buttons_row(v)
+	var back := UI.button("Volver", Pal.GRAY_DARK)
+	back.pressed.connect(_close_overlay)
+	buttons.add_child(back)
+
+
+## Lista de logros (los que faltan se ven apagados).
+func _show_achievements() -> void:
+	var v := _new_overlay(0.8)
+	_overlay.set_meta("closable", true)
+	v.add_child(UI.label(Lang.t("LOGROS  %d/%d") % [Profile.achievements.size(), Logros.DEFS.size()], UI.BIG,
+			Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(HSeparator.new())
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 1)
+	v.add_child(grid)
+	for id in Logros.DEFS:
+		var got := Profile.has_achievement(id)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 4)
+		h.custom_minimum_size = Vector2(250, 0)
+		var icon := TextureRect.new()
+		icon.texture = PixelArt.mini_trophy(got)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		h.add_child(icon)
+		var l := UI.label(Logros.DEFS[id]["name"], UI.SMALL, Pal.GOLD_LIGHT if got else Pal.GRAY)
+		l.tooltip_text = Lang.t(Logros.DEFS[id]["desc"])
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		h.add_child(l)
+		grid.add_child(h)
+	v.add_child(UI.label("Pasá el mouse por un logro para ver cómo se consigue.", UI.SMALL, Pal.CHALK_DIM,
+			HORIZONTAL_ALIGNMENT_CENTER))
+	var buttons := _buttons_row(v)
+	var back := UI.button("Volver", Pal.GRAY_DARK)
+	back.pressed.connect(_show_title)
+	buttons.add_child(back)
+
+
+## Cartelito de logro que entra por arriba a la derecha.
+func _toast_achievement(id: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	add_child(layer)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", PixelArt.panel_style(Pal.CHARCOAL, Pal.GOLD, 2, 4))
+	layer.add_child(p)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	p.add_child(h)
+	var icon := TextureRect.new()
+	icon.texture = PixelArt.icon("logro")
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	h.add_child(icon)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", -4)
+	h.add_child(col)
+	col.add_child(UI.label("¡Logro!", UI.SMALL, Pal.CHALK_DIM))
+	col.add_child(UI.label(Logros.DEFS[id]["name"], UI.SMALL, Pal.GOLD_LIGHT))
+	p.reset_size()
+	p.position = Vector2(640 - p.size.x - 6, -p.size.y - 4)
+	Sfx.play("win", 1.4, -6.0)
+	var tw := p.create_tween()
+	tw.tween_property(p, "position:y", 6.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.8)
+	tw.tween_property(p, "position:y", -p.size.y - 4, 0.3)
+	tw.tween_callback(layer.queue_free)
+
+
 func _close_overlay() -> void:
+	Sfx.music_muffled(false)
 	if _overlay:
 		_overlay.queue_free()
 		_overlay = null
@@ -399,6 +743,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _show_pause() -> void:
 	var v := _new_overlay(0.7)
 	_overlay.set_meta("closable", true)
+	Sfx.music_muffled(true)
 	v.add_child(UI.label("PAUSA", UI.BIG, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(HSeparator.new())
 	v.add_child(UI.label("La partida se guarda al empezar cada ronda\ny al entrar a la tienda.", UI.SMALL,
@@ -435,6 +780,23 @@ func _show_options() -> void:
 		Settings.save_settings())
 	speed_row.add_child(speed)
 	v.add_child(speed_row)
+	var lang_row := HBoxContainer.new()
+	var ll := UI.label("Idioma", UI.SMALL, Pal.CHALK)
+	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lang_row.add_child(ll)
+	var choices: Array = ["auto"] + Lang.LOCALES
+	var lang_name := func(c: String) -> String:
+		return Lang.t("Automático") if c == "auto" else Lang.LOCALE_NAMES[c]
+	var lang := UI.button(lang_name.call(Settings.language), Pal.GRAY_DARK)
+	lang.custom_minimum_size = Vector2(90, 0)
+	lang.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	lang.pressed.connect(func():
+		Settings.language = choices[(choices.find(Settings.language) + 1) % choices.size()]
+		Settings.apply()
+		Settings.save_settings()
+		_show_options())
+	lang_row.add_child(lang)
+	v.add_child(lang_row)
 	var buttons := _buttons_row(v)
 	var done := UI.button("Listo", Pal.ORANGE)
 	done.pressed.connect(func():

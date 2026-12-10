@@ -31,7 +31,7 @@ func setup_amuleto(am: Amuleto, art_scale: int = 1) -> CardView:
 	kind = "amuleto"
 	amuleto = am
 	title = am.display_name
-	subtitle = "Amuleto %s" % Pal.RARITY_NAMES[am.rarity]
+	subtitle = Lang.t("Amuleto %s") % Pal.RARITY_NAMES[am.rarity]
 	title_color = Pal.RARITY[am.rarity].lightened(0.3)
 	body = am.describe()
 	_build(PixelArt.amuleto_card(am.id, am.rarity), art_scale, 4 if am.rarity >= 2 else 0)
@@ -44,8 +44,34 @@ func setup_estampita(id: String, art_scale: int = 1) -> CardView:
 	title = Estampitas.display_name(id)
 	subtitle = "Estampita (consumible)"
 	title_color = Pal.GOLD_LIGHT
-	body = Estampitas.description(id)
-	_build(PixelArt.estampita_card(id), art_scale, 1)
+	body = Lang.t(Estampitas.description(id))
+	_build(PixelArt.estampita_card(id), art_scale, 0)
+	return self
+
+
+func setup_pacto(id: String, art_scale: int = 1) -> CardView:
+	kind = "pacto"
+	item_id = id
+	var d: Dictionary = Pactos.DEFS[id]
+	title = d["name"]
+	subtitle = "Pacto (dura toda la run)"
+	title_color = Pal.MULT_LIGHT
+	body = Lang.t("%s\nA cambio: %s") % [Lang.t(d["good"]), Lang.t(d["bad"])]
+	_build(PixelArt.pacto_card(id), art_scale, 0)
+	return self
+
+
+func setup_juego(id: String, locked: bool, art_scale: int = 1) -> CardView:
+	kind = "juego"
+	item_id = id
+	var d: Dictionary = Juegos.DEFS[id]
+	title = d["name"] if not locked else "???"
+	subtitle = "Juego inicial"
+	title_color = Pal.GOLD_LIGHT
+	body = Lang.t(d["desc"]) if not locked else Lang.t("Para desbloquear: %s") % Lang.t(d["unlock"])
+	_build(PixelArt.juego_card(id), art_scale, 0)
+	if locked:
+		face.self_modulate = Color(0.25, 0.25, 0.3)
 	return self
 
 
@@ -54,10 +80,10 @@ func setup_tiza(p_jugada: int, levels: Dictionary, art_scale: int = 1) -> CardVi
 	jugada = p_jugada
 	var level: int = levels.get(jugada, 1)
 	var base: Array = Scoring.BASE[jugada]
-	title = "Tiza: %s" % Scoring.NAMES[jugada]
-	subtitle = "Sube la jugada al nivel %d" % (level + 1)
+	title = Lang.t("Tiza: %s") % Scoring.NAMES[jugada]
+	subtitle = Lang.t("Sube la jugada al nivel %d") % (level + 1)
 	title_color = Pal.CHIPS_LIGHT
-	body = "%s\n+%d Fichas y +%d Mult." % [Scoring.RULES[jugada], base[2], base[3]]
+	body = Lang.t("%s\n+%d Fichas y +%d Mult.") % [Lang.t(Scoring.RULES[jugada]), base[2], base[3]]
 	_build(PixelArt.tiza_card(jugada), art_scale, 0)
 	return self
 
@@ -68,17 +94,17 @@ func setup_sobre(id: String, art_scale: int = 1) -> CardView:
 	title = Shop.SOBRES[id]["name"]
 	subtitle = "Sobre"
 	title_color = Pal.ORANGE
-	body = Shop.SOBRES[id]["desc"]
-	_build(PixelArt.sobre_card(id), art_scale, 1)
+	body = Lang.t(Shop.SOBRES[id]["desc"])
+	_build(PixelArt.sobre_card(id), art_scale, 0)
 	return self
 
 
 func setup_tile(t: Tile, art_scale: int = 1) -> CardView:
 	kind = "tile"
 	tile = t
-	title = "Ficha [%d|%d]" % [t.a, t.b]
+	title = Lang.t("Ficha [%d|%d]") % [t.a, t.b]
 	subtitle = "Se suma a tu colección"
-	body = "%d puntos." % t.pips()
+	body = Lang.t("%d puntos.") % t.pips()
 	match t.enhancement:
 		Tile.Enhancement.GOLD:
 			body += "\nDorada: +$3 al jugarla."

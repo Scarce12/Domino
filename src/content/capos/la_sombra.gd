@@ -10,3 +10,7 @@ func _init() -> void:
 
 func modify_base(result: PlayResult) -> void:
 	result.times_mult(display_name, 0.5)
+
+
+func target_factor() -> float:
+	return 0.85

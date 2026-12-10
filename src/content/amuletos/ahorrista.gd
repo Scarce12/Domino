@@ -13,5 +13,5 @@ func _init() -> void:
 func cash_out_lines(rs: RoundState) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	if rs.discards_left > 0:
-		lines.append({"label": "%s (%d descartes)" % [display_name, rs.discards_left], "amount": 2 * rs.discards_left})
+		lines.append({"label": Lang.t("%s (%d descartes)") % [display_name, rs.discards_left], "amount": 2 * rs.discards_left})
 	return lines

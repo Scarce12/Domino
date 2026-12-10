@@ -131,6 +131,65 @@ func test_estampita_requiere_fichas() -> void:
 	assert_eq(run.money, 14)
 
 
+func test_bandoneon_crece_al_descartar() -> void:
+	var ams: Array[Amuleto] = [Catalog.create_amuleto("bandoneon")]
+	var rs := _round_with([Tile.new(1, 2), Tile.new(3, 4), Tile.new(5, 5)], "", ams)
+	var d: Array[Tile] = [rs.hand[1]]
+	assert_true(rs.discard(d))
+	assert_eq(int(ams[0].state["mult"]), 2)
+	assert_eq(rs.discards_used, 1)
+
+
+func test_paraguas_protege_del_mudo() -> void:
+	var ams: Array[Amuleto] = [Catalog.create_amuleto("paraguas")]
+	var rs := _round_with([Tile.new(6, 6)], "el_mudo", ams)
+	assert_eq(rs.preview(_single(rs.hand[0])).total, 126)  # (30 + 12) x 3
+
+
+func test_cura_bloquea_mejoras() -> void:
+	var rs := _round_with([Tile.new(6, 6, Tile.Enhancement.STONE)], "el_cura")
+	assert_eq(rs.preview(_single(rs.hand[0])).total, 126)  # sin los +30 de Piedra
+
+
+func test_mozo_mitad_de_puntos() -> void:
+	var rs := _round_with([Tile.new(1, 3)], "el_mozo")
+	assert_eq(rs.preview(_single(rs.hand[0])).total, 12)  # (10 + 2) x 1
+
+
+func test_duquesa_exige_dos() -> void:
+	var rs := _round_with([Tile.new(1, 3)], "la_duquesa")
+	assert_false(rs.preview(_single(rs.hand[0])).valid)
+
+
+func test_estampita_fe_y_tiempo() -> void:
+	var run := RunState.new("e")
+	var rs := run.start_round()
+	var none: Array[Tile] = []
+	var turns := rs.turns_left
+	assert_eq(Estampitas.apply("tiempo", run, rs, none), "")
+	assert_eq(rs.turns_left, turns + 1)
+	assert_true(Estampitas.apply("tiempo", run, null, none) != "")
+	var t := rs.hand[0]
+	var p: Array[Placement] = [Placement.new(t, R)]
+	var before := rs.preview(p).total
+	Estampitas.apply("fe", run, rs, none)
+	assert_eq(rs.preview(p).total, before * 2)
+
+
+func test_estampita_resta_trueque_doble() -> void:
+	var run := RunState.new("e")
+	var a := Tile.new(0, 5)
+	var b := Tile.new(2, 4)
+	var one: Array[Tile] = [a]
+	Estampitas.apply("resta", run, null, one)
+	assert_eq(str(a), "[0|4]")
+	var two: Array[Tile] = [a, b]
+	Estampitas.apply("trueque", run, null, two)
+	assert_eq(str(a), "[2|4]")
+	Estampitas.apply("doble", run, null, one)
+	assert_eq(str(a), "[2|2]")
+
+
 func test_guardar_y_cargar() -> void:
 	var run := RunState.new("GUARDADO")
 	run.mesa = 3
