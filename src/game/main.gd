@@ -795,6 +795,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_show_pause()
 
 
+## Si la ventana pierde el foco (Alt+Tab, botón de Steam en la Deck) en plena ronda o tienda,
+## se abre la pausa sola para que nada siga pasando sin que lo veas.
+func _notification(what: int) -> void:
+	# (Profile.read_only = lo está manejando una herramienta automática: no se pausa)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _overlay == null and not Profile.read_only \
+			and (_screen is RoundScreen or _screen is ShopScreen):
+		_show_pause()
+
+
 func _show_pause() -> void:
 	var v := _new_overlay(0.7)
 	_overlay.set_meta("closable", true)
