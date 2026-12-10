@@ -4,6 +4,8 @@ extends RefCounted
 
 const SAVE_VERSION := 1
 const MESAS := 8
+## Crecimiento del objetivo por mesa en el modo infinito.
+const ENDLESS_GROWTH := 1.9
 ## Objetivo del primer rival de cada mesa. Ajustado con tools/simulate.gd.
 const BASE_TARGETS: Array[int] = [300, 800, 1800, 3500, 6500, 11000, 17000, 26000]
 const RIVALS := [
@@ -35,6 +37,8 @@ var capo_ids: Array[String] = []
 var current_round: RoundState
 var is_over := false
 var is_victory := false
+## Modo infinito: después de ganar la mesa 8 se sigue jugando con objetivos que se disparan.
+var endless := false
 var rounds_won: int = 0
 var best_play: int = 0
 ## Juego inicial, nivel de apuesta y pactos firmados.
@@ -129,12 +133,44 @@ func rival_name() -> String:
 
 
 func mesa_capo() -> Capo:
+	_ensure_capos()
 	return Catalog.create_capo(capo_ids[mesa - 1])
+
+
+## En el modo infinito cada mesa nueva sortea su Capo (con su propio flujo de azar).
+func _ensure_capos() -> void:
+	var pool: Array = Catalog.capo_ids()
+	var crng := rng.stream("capos_infinito")
+	while capo_ids.size() < mesa:
+		capo_ids.append(pool[crng.randi_range(0, pool.size() - 1)])
+
+
+## Objetivo base de una mesa: la tabla hasta la 8 y, en el modo infinito, x1,9 por mesa.
+static func base_target(m: int) -> int:
+	if m <= MESAS:
+		return BASE_TARGETS[m - 1]
+	return int(round(BASE_TARGETS[MESAS - 1] * pow(ENDLESS_GROWTH, m - MESAS) / 100.0)) * 100
+
+
+## Sigue jugando después de ganar: mesa 9 en adelante.
+func continue_endless() -> void:
+	endless = true
+	is_over = false
+	is_victory = false
+	mesa = MESAS + 1
+	rival = 0
+	_ensure_capos()
+
+
+func mesa_label() -> String:
+	if mesa > MESAS:
+		return Lang.t("Mesa %d (infinito)") % mesa
+	return Lang.t("Mesa %d/%d") % [mesa, MESAS]
 
 
 func current_target() -> int:
 	var capo_factor := mesa_capo().target_factor() if is_capo_round() else 1.0
-	return int(round(BASE_TARGETS[mesa - 1] * float(rival_info()["target_mult"]) * target_factor() * capo_factor))
+	return int(round(base_target(mesa) * float(rival_info()["target_mult"]) * target_factor() * capo_factor))
 
 
 func start_round() -> RoundState:
@@ -195,7 +231,7 @@ func _advance() -> void:
 	if rival >= RIVALS.size():
 		rival = 0
 		mesa += 1
-		if mesa > MESAS:
+		if mesa > MESAS and not endless:
 			mesa = MESAS
 			is_over = true
 			is_victory = true
@@ -259,7 +295,7 @@ func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION, "seed": seed_text, "seeded": seeded, "mesa": mesa, "rival": rival, "money": money,
 		"collection": tiles, "amuletos": ams, "consumables": consumables, "levels": lv,
-		"capos": capo_ids, "rng": rng.save_states(), "rounds_won": rounds_won, "best_play": best_play,
+		"capos": capo_ids, "endless": endless, "rng": rng.save_states(), "rounds_won": rounds_won, "best_play": best_play,
 		"juego": juego, "apuesta": apuesta, "pactos": pactos, "max_money": max_money,
 		"estampitas_used": estampitas_used,
 	}
@@ -290,6 +326,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	run.best_play = int(d["best_play"])
 	run.juego = str(d.get("juego", "clasico"))
 	run.seeded = bool(d.get("seeded", false))
+	run.endless = bool(d.get("endless", false))
 	run.apuesta = int(d.get("apuesta", 1))
 	for p in d.get("pactos", []):
 		if Pactos.DEFS.has(p):

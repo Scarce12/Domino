@@ -53,7 +53,7 @@ func show_chain(chain: Chain, ghost_tiles: Array = []) -> void:
 	for child in _row.get_children():
 		child.queue_free()
 	_views.clear()
-	_empty_label.visible = chain.is_empty()
+	_empty_label.visible = chain.is_empty() and Profile.show_help()
 	_empty_label.size = Vector2(size.x, 16)
 	_empty_label.position = Vector2(0, size.y / 2.0 - 8)
 	_left_end.visible = not chain.is_empty()

@@ -352,6 +352,13 @@ Automático,Automatic,Automático
 Mando: stick mueve - A elige - X marca - Y juega - B vuelve,Gamepad: stick moves - A picks - X marks - Y plays - B back,Controle: analógico move - A escolhe - X marca - Y joga - B volta
 Créditos,Credits,Créditos
 CONSEJO,TIP,DICA
+Mesa %d (infinito),Table %d (endless),Mesa %d (infinito)
+Infinito: llegaste a la mesa %d,Endless: you reached table %d,Infinito: você chegou à mesa %d
+Modo infinito,Endless mode,Modo infinito
+Seguí con esta run: cada mesa pide casi el doble que la anterior.,Keep this run going: each table asks for almost double the last one.,Continue esta run: cada mesa pede quase o dobro da anterior.
+Tus fichas,Your tiles,Suas peças
+Pozo: clic para ver todas tus fichas,Pool: click to see all your tiles,Monte: clique para ver todas as suas peças
+En el pozo: %d   En tu mano: %d (marcadas)   Ya jugadas: %d (oscuras),In the pool: %d   In hand: %d (marked)   Played: %d (dark),No monte: %d   Na mão: %d (marcadas)   Jogadas: %d (escuras)
 Se renueva,Renews,Renova
 El sobre cambia con cada rival: barajar no lo cambia.,The pack changes with each rival: rerolling does not change it.,O pacote muda a cada rival: embaralhar não o muda.
 Tienda clásica,Classic shop,Loja clássica

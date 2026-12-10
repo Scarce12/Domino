@@ -71,7 +71,7 @@ func _build() -> void:
 	head.add_child(pframe)
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", -2)
-	names.add_child(UI.label(Lang.t("Mesa %d/%d") % [run.mesa, RunState.MESAS], UI.SMALL, Pal.CHALK_DIM))
+	names.add_child(UI.label(run.mesa_label(), UI.SMALL, Pal.CHALK_DIM))
 	names.add_child(UI.label(run.rival_name(), UI.SMALL, Pal.NEON_PINK if run.is_capo_round() else Pal.GOLD_LIGHT))
 	head.add_child(names)
 	v.add_child(head)

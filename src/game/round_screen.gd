@@ -72,7 +72,8 @@ func _ready() -> void:
 	if rs.capo:
 		_capo_intro()
 	else:
-		_msg("Clic: elegir ficha - Clic derecho: marcar para descartar")
+		if Profile.show_help():
+			_msg("Clic: elegir ficha - Clic derecho: marcar para descartar")
 		_tip("descartar" if not Tips.pending("jugar") else "jugar")
 
 
@@ -125,7 +126,11 @@ func _build() -> void:
 	pozo_view.position = Vector2(RIGHT_X + RIGHT_W - 40, TABLE_Y + TABLE_H - 54)
 	pozo_view.size = Vector2(30, 46)
 	pozo_view.mouse_filter = Control.MOUSE_FILTER_STOP
-	pozo_view.tooltip_text = "Pozo"
+	pozo_view.tooltip_text = "Pozo: clic para ver todas tus fichas"
+	pozo_view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pozo_view.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_show_pozo())
 	add_child(pozo_view)
 	for i in 3:
 		var back := TextureRect.new()
@@ -174,6 +179,7 @@ func _build() -> void:
 			Color(Pal.CHALK, 0.4), HORIZONTAL_ALIGNMENT_CENTER)
 	hint.position = Vector2(RIGHT_X, 302)
 	hint.size = Vector2(RIGHT_W, 14)
+	hint.visible = Profile.show_help()
 	add_child(hint)
 
 	fx_layer = Control.new()
@@ -283,6 +289,66 @@ func _show_plays() -> void:
 	add_child(_plays_overlay)
 
 
+## Todas las fichas de la colección: las que siguen en el pozo se ven normales,
+## las de tu mano marcadas y las que ya están en la mesa, oscurecidas.
+func _show_pozo() -> void:
+	if busy:
+		return
+	Sfx.play("deal", 1.1)
+	var overlay := ColorRect.new()
+	overlay.color = Color(Pal.INK, 0.85)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", PixelArt.frame_style(Pal.SLATE, 10))
+	center.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	p.add_child(v)
+	v.add_child(UI.label("Tus fichas", UI.BIG, Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER))
+	var tiles := run.collection.duplicate()
+	tiles.sort_custom(func(x: Tile, y: Tile): return x.a < y.a or (x.a == y.a and x.b < y.b))
+	var grid := GridContainer.new()
+	grid.columns = 14 if tiles.size() <= 28 else 19
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	for t in tiles:
+		var cell := Control.new()
+		cell.custom_minimum_size = Vector2(22, 46)
+		var tex := TextureRect.new()
+		tex.texture = PixelArt.tile(t.a, t.b, t.enhancement, false)
+		cell.add_child(tex)
+		if rs.hand.has(t):
+			var mark := ColorRect.new()
+			mark.color = Pal.GOLD
+			mark.position = Vector2(3, 44)
+			mark.size = Vector2(16, 2)
+			cell.add_child(mark)
+		elif not rs.pozo.tiles.has(t):
+			tex.modulate = Color(0.32, 0.32, 0.36)
+		grid.add_child(cell)
+	v.add_child(grid)
+	var in_play := tiles.size() - rs.pozo.size() - rs.hand.size()
+	var legend := UI.label(Lang.t("En el pozo: %d   En tu mano: %d (marcadas)   Ya jugadas: %d (oscuras)")
+			% [rs.pozo.size(), rs.hand.size(), in_play], UI.SMALL, Pal.CHALK_DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(legend)
+	var close := UI.button("Cerrar", Pal.ORANGE)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(close)
+	_plays_overlay = overlay
+	overlay.tree_exited.connect(func():
+		busy = false
+		_plays_overlay = null)
+	close.pressed.connect(overlay.queue_free)
+	overlay.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			overlay.queue_free())
+	busy = true
+	add_child(overlay)
+
+
 func _counter(parent: Container, title: String, color: Color) -> Label:
 	var p := UI.panel(Pal.SLATE_LIGHT, 2, Pal.INK, 1)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -313,7 +379,7 @@ static func _glow_texture() -> Texture2D:
 # ---------------------------------------------------------------- estado - pantalla
 
 func _refresh() -> void:
-	lbl_mesa.text = Lang.t("Mesa %d/%d") % [run.mesa, RunState.MESAS]
+	lbl_mesa.text = run.mesa_label()
 	lbl_rival.text = run.rival_name()
 	lbl_rule.text = rs.capo.description if rs.capo else ""
 	lbl_rule.visible = rs.capo != null

@@ -315,3 +315,21 @@ func test_cuentas_del_puntaje_son_consistentes() -> void:
 					"el desglose no llega al resultado final")
 			assert_eq(result.total, int(floor(result.chips * result.mult)))
 			assert_eq(rs.score - before, result.total)
+
+
+func test_modo_infinito() -> void:
+	var run := RunState.create("INFINITO")
+	run.mesa = RunState.MESAS
+	var t8 := RunState.base_target(8)
+	run.continue_endless()
+	assert_eq(run.mesa, 9)
+	assert_true(run.endless and not run.is_over)
+	assert_true(RunState.base_target(9) > t8 and RunState.base_target(10) > RunState.base_target(9))
+	assert_true(run.mesa_capo() != null, "el infinito sortea Capo")
+	run.rival = RunState.CAPO_INDEX
+	run._advance()
+	assert_eq(run.mesa, 10)
+	assert_true(not run.is_over, "en el infinito no se gana al pasar la mesa 8")
+	var back := RunState.from_dict(run.to_dict())
+	assert_true(back.endless)
+	assert_eq(back.mesa, 10)

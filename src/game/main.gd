@@ -513,6 +513,8 @@ func _show_end() -> void:
 	var unlocked := Profile.take_new_unlocks()
 	_bg_intensity(1.6 if run.is_victory else 0.5)
 	var title := "¡GANASTE LA RUN!" if run.is_victory else Lang.t("Perdiste en la mesa %d") % run.mesa
+	if run.endless:
+		title = Lang.t("Infinito: llegaste a la mesa %d") % run.mesa
 	var rows: Array = [
 		["Rival", "Todos" if run.is_victory else run.rival_name()],
 		["Rondas ganadas", str(run.rounds_won)],
@@ -536,6 +538,16 @@ func _show_end() -> void:
 	var menu_btn := UI.button("Menú", Pal.GRAY_DARK)
 	menu_btn.pressed.connect(_show_title)
 	_overlay.find_child("Buttons", true, false).add_child(menu_btn)
+	if run.is_victory and not Demo.ENABLED:
+		# Modo infinito: la misma run sigue en la mesa 9 con objetivos que se disparan
+		var endless_btn := UI.button("Modo infinito", Pal.NEON_PINK.darkened(0.2))
+		endless_btn.tooltip_text = "Seguí con esta run: cada mesa pide casi el doble que la anterior."
+		endless_btn.pressed.connect(func():
+			run.continue_endless()
+			SaveGame.save(run, "shop")
+			Sfx.play("capo")
+			_show_shop())
+		_overlay.find_child("Buttons", true, false).add_child(endless_btn)
 	if run.is_victory:
 		for i in 6:
 			get_tree().create_timer(i * 0.3).timeout.connect(func():

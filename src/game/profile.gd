@@ -47,6 +47,12 @@ func load_profile() -> void:
 	last_apuesta = int(data.get("last_apuesta", 1))
 
 
+## Las ayudas fijas de la pantalla (mesa vacía, controles) se muestran solo al principio:
+## hasta 25 jugadas o 4 rondas ganadas, o si se pidió volver a ver los consejos.
+func show_help() -> bool:
+	return tips_forced or (int(stats.get("plays", 0)) < 25 and int(stats.get("rounds_won", 0)) < 4)
+
+
 func save_profile() -> void:
 	if read_only:
 		return
@@ -102,6 +108,7 @@ func on_play(result: PlayResult, rs: RoundState) -> void:
 	if not result.valid:
 		return
 	stats["best_play"] = maxi(stats["best_play"], result.total)
+	stats["plays"] = int(stats.get("plays", 0)) + 1
 	if result.jugada == Scoring.Jugada.CAPICUA_REAL:
 		unlock("capicua_real")
 	for pair in [[1000, "mil"], [100000, "cien_mil"], [1000000, "millon"]]:
@@ -134,6 +141,12 @@ func check_run(run: RunState) -> void:
 		return
 	stats["max_money"] = maxi(stats["max_money"], maxi(run.money, run.max_money))
 	stats["mesas_beaten"] = maxi(stats["mesas_beaten"], 8 if run.is_victory else run.mesa - 1)
+	if run.endless:
+		stats["endless_best"] = maxi(int(stats.get("endless_best", 0)), run.mesa - 1)
+		if run.mesa > 10:
+			unlock("infinito_10")
+		if run.mesa > 12:
+			unlock("infinito_12")
 	if run.mesa >= 5:
 		unlock("mitad")
 	if run.money >= 50:
@@ -159,8 +172,13 @@ func on_estampita_used() -> void:
 func on_run_end(run: RunState) -> void:
 	if suspended:
 		return
-	stats["runs"] += 1
 	stats["best_play"] = maxi(stats["best_play"], run.best_play)
+	if run.endless:
+		# La victoria ya se contó al ganar la mesa 8: el infinito solo guarda hasta dónde llegaste
+		stats["endless_best"] = maxi(int(stats.get("endless_best", 0)), run.mesa - 1)
+		check_run(run)
+		return
+	stats["runs"] += 1
 	if run.is_victory:
 		stats["wins"] += 1
 		won_apuesta[run.juego] = maxi(int(won_apuesta.get(run.juego, 0)), run.apuesta)
