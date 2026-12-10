@@ -1,0 +1,20 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+
+# Exports
+/build/
+/export/
+*.exe
+*.pck
+*.zip
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+*.tmp
+
+# Salidas del simulador
+/tools/sim_out/

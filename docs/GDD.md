@@ -1,0 +1,161 @@
+# Documento de Diseño — Dominó Roguelite (nombre provisorio)
+
+> Versión 0.1 · Fase 0 (preproducción) · Todo número de este documento es **inicial** y se ajusta con el simulador de balance.
+
+## 1. Pitch en una línea
+
+Un roguelite de construcción de mazo donde armás tu **pozo de fichas de dominó**, las encadenás sobre la mesa para formar **jugadas** y rompés el juego con **amuletos**, estampitas y pactos sospechosos, partida tras partida contra los capos de un bar clandestino.
+
+## 2. Pilares de diseño
+
+1. **Se entiende en 1 minuto.** Cualquiera sabe que en el dominó los números tienen que coincidir. Todo lo demás se aprende jugando.
+2. **La mesa importa.** A diferencia de una mano de cartas, la cadena **persiste durante toda la ronda**. Los extremos que dejás abiertos condicionan tus próximos turnos. Planificar es la habilidad central.
+3. **Números que explotan.** Fichas × Multiplicador. Las sinergias tienen que sentirse rotas cuando las descubrís.
+4. **Riesgo con cara de trato.** Los pactos dan poder enorme a cambio de un costo que también vas a sentir.
+5. **Partidas cortas, rejugabilidad larga.** Una run dura entre 25 y 40 minutos, y hay más de 150 piezas de contenido para descubrir.
+
+## 3. Loop principal
+
+```
+Run ─┬─ Mesa 1 ─┬─ Rival 1 (Parroquiano) → Tienda
+     │          ├─ Rival 2 (Veterano)    → Tienda
+     │          └─ Capo (regla especial)  → Tienda + Pacto opcional
+     ├─ Mesa 2 ...
+     └─ Mesa 8 → Victoria (y luego modo infinito)
+```
+
+### 3.1 Una ronda (partida contra un rival)
+
+- Al empezar la ronda, todas las fichas de tu **colección** van al **pozo** y se mezclan.
+- Robás hasta tener **7 fichas en mano**.
+- Tenés **4 turnos** y **3 descartes**.
+- **Turno:** elegís de **1 a 3 fichas** y las colocás en orden sobre los extremos de la cadena (izquierdo o derecho). Cada ficha tiene que coincidir con el extremo donde se apoya.
+  - La primera ficha de la ronda abre la mesa y va donde quieras.
+- **Descarte:** devolvés hasta 5 fichas al fondo del pozo y robás la misma cantidad. No consume turno.
+- Después de cada turno robás hasta volver a 7.
+- **Ganás** la ronda si llegás al puntaje objetivo antes de quedarte sin turnos. **Perdés la run** si no llegás.
+- Si no tenés ninguna jugada legal, podés **pasar** (gasta un turno) o descartar.
+
+### 3.2 Puntaje de un turno
+
+```
+Puntaje = Fichas × Multiplicador
+```
+
+Orden de resolución (cada paso se anima en pantalla):
+
+1. **Jugada base:** se detecta la jugada de mayor rango y se toman sus fichas y su multiplicador base, incluido su nivel.
+2. **Por cada ficha colocada, en orden:** se suman sus puntos (los de sus dos mitades), luego se aplica su mejora y luego los amuletos que reaccionan a fichas.
+3. **Amuletos de jugada**, de izquierda a derecha.
+4. Total = `floor(Fichas × Mult)`, que se suma al puntaje de la ronda.
+
+### 3.3 Jugadas
+
+Se cuenta solo la de mayor rango que cumplas.
+
+| Rango | Jugada | Condición | Fichas | Mult |
+|---|---|---|---|---|
+| 1 | Suelta | 1 ficha | 10 | 1 |
+| 2 | Pareja | 2 fichas | 20 | 2 |
+| 3 | Doble | Al menos una ficha doble | 30 | 3 |
+| 4 | Trío | 3 fichas o más | 35 | 3 |
+| 5 | Palo | 3+ fichas y todas comparten un número (con 2 sería casi automático, porque dos fichas encadenadas siempre comparten uno) | 40 | 4 |
+| 6 | Escalera | 3+ fichas del mismo lado con valores consecutivos (2→3→4→5) | 50 | 4 |
+| 7 | Doble Doble | Al menos 2 fichas dobles | 60 | 5 |
+| 8 | Capicúa | Al terminar, los dos extremos de la mesa muestran el mismo número | 80 | 6 |
+| 9 | Capicúa Real | Capicúa cerrada con una ficha doble | 100 | 8 |
+
+Cada jugada sube de nivel con **Tizas** (consumible): +fichas y +mult por nivel.
+
+> **Por qué funciona:** la Capicúa casi nunca sale por suerte. Hay que preparar los extremos durante varios turnos, y ese es el núcleo estratégico que nos diferencia.
+
+### 3.4 Economía
+
+- Moneda: **pesos ($)**.
+- Al ganar una ronda: $3 (Parroquiano), $4 (Veterano), $5 (Capo), más **$1 por turno sin usar** y **$1 de interés cada $5** ahorrados (máximo $5).
+- La tienda ofrece 2 amuletos, 2 consumibles, 1 sobre y la opción de "barajar de nuevo" por $5, que sube $1 cada vez.
+
+## 4. Contenido (objetivo para el lanzamiento)
+
+| Tipo | Qué hace | Cantidad |
+|---|---|---|
+| **Amuletos** | Modificadores permanentes (5 ranuras). Son el corazón de las sinergias | 70–80 |
+| **Estampitas** | Consumibles que transforman fichas: mejorar, duplicar, cambiar números, destruir | 20 |
+| **Tizas** | Consumibles que suben el nivel de una jugada | 9 |
+| **Mejoras de ficha** | Dorada, Cristal, Fuego, Piedra, Comodín (mitad en blanco que coincide con todo), Espejo… | 8 |
+| **Capos** | Jefes con una regla que rompe tu estrategia ("los 6 no puntúan", "la mesa se cierra cada 4 fichas") | 15–20 |
+| **Pactos** | Al vencer a un capo: un beneficio enorme con un costo permanente | 12–15 |
+| **Juegos iniciales** | Doble-seis (28), Doble-nueve (55), Doble-doce, "Solo pares", "Fichas de hueso"… | 6 |
+| **Apuestas** | Niveles de dificultad acumulativos, desbloqueados al ganar | 8 |
+
+### 4.1 Ejemplos de amuletos (para dar el tono)
+
+- **Ficha de la Suerte:** +4 Mult por cada doble jugado.
+- **El Contador:** +2 Fichas por cada ficha que ya está en la mesa.
+- **Abuela Rosa:** si jugás exactamente 1 ficha, ×3 Mult.
+- **Seis Mentiroso:** los 6 cuentan como 9.
+- **Ramal:** el primer doble de cada ronda abre una tercera y una cuarta punta (el *spinner* de las reglas clásicas).
+- **Tranquero:** si la mesa queda trancada (ninguna ficha del pozo encaja), ×4 Mult en el siguiente turno.
+
+### 4.2 Ejemplos de pactos (inspiración: deal with the devil)
+
+- **Pacto del Doble:** todas tus fichas dobles dan ×2 Mult… y el objetivo de cada ronda sube un 25%.
+- **Pacto de la Mano Larga:** +2 de tamaño de mano… y −1 descarte para siempre.
+
+## 5. Progresión y dificultad
+
+- **Objetivos por mesa** (iniciales): 200 · 500 · 1.200 · 2.800 · 6.000 · 12.000 · 22.000 · 40.000.
+  - El Parroquiano pide ×1, el Veterano ×1,5 y el Capo ×2.
+- **Curva deseada:** las mesas 1 y 2 se ganan aunque juegues mal. En la 4 necesitás una idea de build. En la 6 necesitás que la build funcione. La 8 exige una sinergia fuerte.
+- **Simulador:** un bot juega miles de runs sin interfaz para medir tasas de victoria por mesa y detectar amuletos rotos o inútiles.
+- **Metaprogresión:** se desbloquea contenido nuevo, no poder. Un jugador experto puede ganar una run desde la primera partida.
+
+## 6. Dirección de arte (estilo cercano a Balatro, identidad propia)
+
+- **Ambiente:** un bar clandestino de barrio en los 70. Paño verde gastado, puntaje anotado con tiza en una pizarra, humo, luz cálida de neón.
+- **Técnica:**
+  - **Pixel art** a resolución base 640×360, escalado entero a 1280×720, 1920×1080 y 4K.
+  - Fichas dibujadas por código (puntos y bordes) con texturas pixel art encima. Así podemos tener infinitas combinaciones de mejoras sin dibujar cada ficha.
+  - **Shaders propios:** fondo animado de humo y remolino, filtro CRT y grano de película, brillo en las fichas especiales, temblor de pantalla en los multiplicadores grandes.
+  - **Juice:** las fichas se inclinan al pasar el mouse, los números rebotan, los sonidos suben de tono con cada multiplicador.
+- **Paleta:** limitada (~32 colores). Verdes de paño, marfil de ficha, rojo ladrillo, dorado de neón, negro de humo.
+- **Tipografía:** fuente pixel libre (candidatas: *Monogram*, *Pixel Operator*, ambas CC0). No usamos la de Balatro.
+
+### 6.1 Pipeline gratuito
+
+| Necesidad | Herramienta / Fuente | Licencia |
+|---|---|---|
+| Sprites e íconos | Pixelorama / LibreSprite | Gratis |
+| Arte generado por código | Scripts de Python que exportan PNG | Propio |
+| Base de assets | Kenney.nl, OpenGameArt (filtrado por CC0) | CC0 |
+| Efectos de sonido | jsfxr / ChipTone + Audacity | Gratis |
+| Música | Itch.io y OpenGameArt (CC0/CC-BY), o encargo más adelante | Variable |
+| Fuentes | Monogram / Pixel Operator | CC0 |
+
+> Cada asset de terceros se registra en `CREDITS.md` con su autor, link y licencia. Steam exige que tengamos derechos sobre todo lo que se muestre.
+
+## 7. Plataformas y técnica
+
+- **Motor:** Godot 4.7 (GDScript) con el renderer Compatibility (OpenGL), que corre en PCs viejas y en Steam Deck.
+- **Plataformas:** Windows al lanzamiento; Linux y Steam Deck verificado como objetivo.
+- **Steam:** logros y guardado en la nube vía GodotSteam (fase 5).
+- **Idiomas:** español e inglés al lanzamiento; portugués (Brasil) y chino simplificado como objetivo.
+- **Arquitectura:** ver `docs/ARQUITECTURA.md`.
+
+## 8. Nombre (pendiente de decidir)
+
+Candidatos:
+
+- **Capicúa.** Término de dominó, sonoro y fácil de recordar en cualquier idioma. Es el favorito.
+- **Boneyard / Bonepile.** En inglés, a las fichas se las llama "bones" y al pozo "boneyard".
+- **Tranque.**
+- **Doble Seis.**
+- **Ficha Maldita.**
+
+Antes de decidir hay que verificar que el nombre no esté tomado en Steam, ni en itch.io, ni como marca registrada.
+
+## 9. Preguntas abiertas
+
+- ¿Se pueden jugar 3 fichas por turno, o el límite debería ser 2 para que cada turno cuente más? Se decide en el prototipo.
+- ¿Los descartes van al fondo del pozo o se pierden por la ronda?
+- ¿El spinner (cuatro puntas) es una regla base o solo un amuleto?
