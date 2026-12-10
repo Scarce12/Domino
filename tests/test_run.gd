@@ -163,8 +163,8 @@ func test_sobres() -> void:
 
 func test_catalogo_ids_coinciden() -> void:
 	assert_eq(Catalog.amuleto_ids().size(), 110)
-	assert_eq(Catalog.capo_ids().size(), 16)
-	assert_eq(Estampitas.DEFS.size(), 20)
+	assert_eq(Catalog.capo_ids().size(), 28)
+	assert_eq(Estampitas.DEFS.size(), 32)
 	for id in Catalog.amuleto_ids():
 		var am := Catalog.create_amuleto(id)
 		assert_eq(am.id, id)

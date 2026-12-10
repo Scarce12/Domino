@@ -27,6 +27,18 @@ const DEFS := {
 	"rayo": {"name": "Estampita del Rayo", "desc": "Hasta 3 fichas marcadas vuelven al pozo y robás otras (no gasta descarte).", "min": 1, "max": 3, "price": 3, "round": true},
 	"fe": {"name": "Estampita de la Fe", "desc": "Tu próxima jugada en esta ronda vale x2 Mult.", "min": 0, "max": 0, "price": 4, "round": true},
 	"diablo": {"name": "Estampita del Diablo", "desc": "Destruye 1 ficha marcada y te da $6.", "min": 1, "max": 1, "price": 3},
+	"estrella": {"name": "Estampita de la Estrella", "desc": "Hasta 3 fichas marcadas ganan una mejora al azar.", "min": 1, "max": 3, "price": 5},
+	"rueda": {"name": "Estampita de la Rueda", "desc": "Las mitades de hasta 2 fichas marcadas cambian a números al azar.", "min": 1, "max": 2, "price": 3},
+	"torre": {"name": "Estampita de la Torre", "desc": "Destruye hasta 3 fichas marcadas y te da $2 por cada una.", "min": 1, "max": 3, "price": 4},
+	"ermitano": {"name": "Estampita del Ermitaño", "desc": "+$1 por cada 3 fichas de tu colección (máximo +$12).", "min": 0, "max": 0, "price": 4},
+	"templanza": {"name": "Estampita de la Templanza", "desc": "Hasta 3 fichas marcadas pierden su mejora y te dan $3 cada una.", "min": 1, "max": 3, "price": 2},
+	"mundo": {"name": "Estampita del Mundo", "desc": "Sube 1 nivel todas las jugadas.", "min": 0, "max": 0, "price": 8},
+	"sol": {"name": "Estampita del Sol", "desc": "Sube 1 nivel Suelta, Pareja y Doble.", "min": 0, "max": 0, "price": 4},
+	"luna": {"name": "Estampita de la Luna", "desc": "Sube 1 nivel Palo, Escalera y Capicúa.", "min": 0, "max": 0, "price": 5},
+	"carro": {"name": "Estampita del Carro", "desc": "Podés jugar 1 ficha más por turno en esta ronda.", "min": 0, "max": 0, "price": 4, "round": true},
+	"juicio": {"name": "Estampita del Juicio", "desc": "Robás 2 fichas del pozo a tu mano.", "min": 0, "max": 0, "price": 3, "round": true},
+	"colmena": {"name": "Estampita de la Colmena", "desc": "Copia hasta 2 fichas marcadas (sin su mejora) a tu colección y tu mano.", "min": 1, "max": 2, "price": 5},
+	"dado": {"name": "Estampita del Dado", "desc": "1 ficha marcada se vuelve una ficha al azar con mejora.", "min": 1, "max": 1, "price": 3},
 }
 
 
@@ -146,4 +158,52 @@ static func apply(id: String, run: RunState, rs: RoundState, targets: Array[Tile
 			if rs:
 				rs.hand.erase(targets[0])
 			run.money += 6
+		"estrella":
+			var rng := run.rng.stream("estampitas")
+			for t in targets:
+				t.enhancement = rng.randi_range(1, Tile.Enhancement.size() - 1)
+		"rueda":
+			var rng := run.rng.stream("estampitas")
+			for t in targets:
+				t.a = rng.randi_range(0, 6)
+				t.b = rng.randi_range(0, 6)
+		"torre":
+			for t in targets:
+				run.collection.erase(t)
+				if rs:
+					rs.hand.erase(t)
+			run.money += 2 * targets.size()
+		"ermitano":
+			run.money += mini(run.collection.size() / 3, 12)
+		"templanza":
+			for t in targets:
+				if t.enhancement != Tile.Enhancement.NONE:
+					t.enhancement = Tile.Enhancement.NONE
+					run.money += 3
+		"mundo":
+			for j in Scoring.Jugada.values():
+				run.levels[j] = run.levels.get(j, 1) + 1
+		"sol":
+			for j in [Scoring.Jugada.SUELTA, Scoring.Jugada.PAREJA, Scoring.Jugada.DOBLE]:
+				run.levels[j] = run.levels.get(j, 1) + 1
+		"luna":
+			for j in [Scoring.Jugada.PALO, Scoring.Jugada.ESCALERA, Scoring.Jugada.CAPICUA]:
+				run.levels[j] = run.levels.get(j, 1) + 1
+		"carro":
+			rs.max_tiles += 1
+		"juicio":
+			rs.hand.append_array(rs.pozo.draw(2))
+		"colmena":
+			for t in targets:
+				var copy := Tile.new(t.a, t.b)
+				run.collection.append(copy)
+				if rs:
+					rs.hand.append(copy)
+		"dado":
+			var rng := run.rng.stream("estampitas")
+			var a := rng.randi_range(0, 6)
+			var b := rng.randi_range(0, 6)
+			targets[0].a = mini(a, b)
+			targets[0].b = maxi(a, b)
+			targets[0].enhancement = rng.randi_range(1, Tile.Enhancement.size() - 1)
 	return ""

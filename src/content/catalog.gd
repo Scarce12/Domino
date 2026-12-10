@@ -132,6 +132,18 @@ const CAPOS := {
 	"la_duquesa": preload("res://src/content/capos/la_duquesa.gd"),
 	"el_mozo": preload("res://src/content/capos/el_mozo.gd"),
 	"el_patron": preload("res://src/content/capos/el_patron.gd"),
+	"el_gringo": preload("res://src/content/capos/el_gringo.gd"),
+	"la_monja": preload("res://src/content/capos/la_monja.gd"),
+	"el_zurdo": preload("res://src/content/capos/el_zurdo.gd"),
+	"el_apurado": preload("res://src/content/capos/el_apurado.gd"),
+	"el_sordo": preload("res://src/content/capos/el_sordo.gd"),
+	"el_ciego": preload("res://src/content/capos/el_ciego.gd"),
+	"la_gitana": preload("res://src/content/capos/la_gitana.gd"),
+	"el_viejo": preload("res://src/content/capos/el_viejo.gd"),
+	"el_payador": preload("res://src/content/capos/el_payador.gd"),
+	"la_heladera": preload("res://src/content/capos/la_heladera.gd"),
+	"el_doctor": preload("res://src/content/capos/el_doctor.gd"),
+	"el_contrabandista": preload("res://src/content/capos/el_contrabandista.gd"),
 }
 
 static var _rarity_cache: Dictionary = {}

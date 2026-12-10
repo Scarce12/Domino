@@ -1188,6 +1188,141 @@ static func _draw3(id: String, img: Image) -> bool:
 			_poly(img, [[12, 5], [5, 22], [19, 22]], Color("4a7ad8"))
 			_poly(img, [[12, 9], [9, 22], [15, 22]], Pal.WHITE)
 			_rect(img, 10, 5, 4, 1, Color("4a7ad8"))
+		# ---- estampitas nuevas
+		"estrella":
+			_poly(img, [[12, 2], [15, 9], [22, 9], [16.5, 14], [19, 22], [12, 17], [5, 22], [7.5, 14], [2, 9], [9, 9]], Pal.GOLD)
+			_poly(img, [[12, 6], [13.5, 10], [10.5, 10]], Pal.GOLD_LIGHT)
+		"rueda":
+			_ring(img, 12, 12, 9, Pal.WOOD_LIGHT)
+			_ring(img, 12, 12, 8, Pal.WOOD)
+			for d in [[12, 3, 12, 21], [3, 12, 21, 12], [6, 6, 18, 18], [18, 6, 6, 18]]:
+				_line(img, d[0], d[1], d[2], d[3], Pal.WOOD_LIGHT)
+			_circle(img, 12, 12, 2, Pal.GOLD)
+		"torre":
+			_rect(img, 7, 6, 10, 16, Pal.GRAY)
+			for x in [7, 11, 15]:
+				_rect(img, x, 3, 2, 3, Pal.GRAY)
+			_rect(img, 10, 15, 4, 7, Pal.INK)
+			_poly(img, [[14, 1], [11, 7], [14, 7], [12, 12], [18, 5], [15, 5], [17, 1]], Pal.GOLD_LIGHT)
+		"ermitano":
+			_poly(img, [[12, 2], [5, 22], [19, 22]], Color("6a5a8a"))
+			_circle(img, 12, 7, 2.5, SKIN)
+			_line(img, 19, 6, 19, 22, Pal.WOOD_LIGHT)
+			_circle(img, 19, 5, 2, Pal.GOLD_LIGHT)
+		"templanza":
+			_poly(img, [[4, 10], [10, 10], [9, 20], [5, 20]], Color("bfe6f2"))
+			_poly(img, [[14, 4], [20, 4], [19, 14], [15, 14]], Color("bfe6f2"))
+			_line(img, 10, 12, 15, 8, Color("4a9ad8"), 2)
+			_rect(img, 5, 16, 4, 4, Color("4a9ad8"))
+		"mundo":
+			_circle(img, 12, 12, 9, Color("3a7ad8"))
+			_poly(img, [[6, 7], [11, 5], [12, 10], [8, 13]], Color("4aa85a"))
+			_poly(img, [[13, 13], [18, 12], [17, 18], [13, 19]], Color("4aa85a"))
+			_ring(img, 12, 12, 10.5, Pal.GOLD)
+		"sol":
+			_circle(img, 12, 12, 6, Pal.GOLD)
+			for d in [[12, 1, 12, 4], [12, 20, 12, 23], [1, 12, 4, 12], [20, 12, 23, 12], [4, 4, 6, 6], [20, 4, 18, 6], [4, 20, 6, 18], [20, 20, 18, 18]]:
+				_line(img, d[0], d[1], d[2], d[3], Pal.ORANGE)
+			_px(img, 10, 11, Pal.WOOD)
+			_px(img, 14, 11, Pal.WOOD)
+		"luna":
+			_circle(img, 12, 12, 9, Color("e8e2c0"))
+			_circle(img, 16, 9, 7, Color(0, 0, 0, 0))
+			_px(img, 8, 14, Color("b8b090"))
+			_px(img, 7, 9, Color("b8b090"))
+			_px(img, 20, 18, Pal.WHITE)
+		"carro":
+			_rect(img, 4, 8, 16, 8, Pal.MULT)
+			_rect(img, 4, 8, 16, 2, Pal.MULT_LIGHT)
+			_circle(img, 7, 18, 3, Pal.WOOD_DARK)
+			_circle(img, 17, 18, 3, Pal.WOOD_DARK)
+			_px(img, 7, 18, Pal.GOLD)
+			_px(img, 17, 18, Pal.GOLD)
+		"juicio":
+			_poly(img, [[4, 14], [17, 6], [19, 9], [6, 17]], Pal.GOLD)
+			_rect(img, 17, 4, 4, 8, Pal.GOLD_DARK)
+			_line(img, 3, 21, 9, 19, Pal.GOLD_LIGHT)
+			_line(img, 2, 10, 5, 12, Pal.GOLD_LIGHT)
+		"colmena":
+			for c in [[8, 8], [16, 8], [12, 15], [4, 15], [20, 15]]:
+				_poly(img, [[c[0] - 3, c[1] - 2], [c[0], c[1] - 4], [c[0] + 3, c[1] - 2], [c[0] + 3, c[1] + 2], [c[0], c[1] + 4], [c[0] - 3, c[1] + 2]], Pal.GOLD)
+				_px(img, c[0], c[1], Pal.GOLD_DARK)
+		"dado":
+			_rect(img, 5, 5, 14, 14, Pal.WHITE)
+			_rect(img, 5, 17, 14, 2, Pal.IVORY_SHADE)
+			for q in [[8, 8], [15, 8], [11, 11], [8, 15], [15, 15]]:
+				_px(img, q[0], q[1], Pal.MULT)
+				_px(img, q[0] + 1, q[1], Pal.MULT)
+		# ---- capos nuevos
+		"el_gringo":
+			_face(img, Pal.GOLD_LIGHT)
+			_hat(img, Color("c8a060"), Color("7a5a2a"))
+			_rect(img, 3, 7, 18, 1, Color("c8a060"))
+			_mouth(img)
+		"la_monja":
+			_ellipse(img, 12, 12, 9, 10, Pal.INK)
+			_face(img, Pal.WHITE)
+			_rect(img, 6, 5, 12, 2, Pal.WHITE)
+			_mouth(img, Pal.MULT_DARK)
+			_rect(img, 11, 19, 2, 4, Pal.GOLD)
+		"el_zurdo":
+			_face(img, Color("5a3a22"))
+			_mouth(img)
+			_rect(img, 1, 14, 4, 6, SKIN)
+			_rect(img, 1, 13, 4, 2, Pal.IVORY)
+		"el_apurado":
+			_face(img, Pal.WOOD)
+			_mouth(img)
+			_line(img, 19, 4, 23, 4, Pal.GRAY_LIGHT)
+			_line(img, 18, 8, 23, 8, Pal.GRAY_LIGHT)
+			_line(img, 19, 12, 23, 12, Pal.GRAY_LIGHT)
+			_px(img, 17, 10, Color("7fd4e6"))
+		"el_sordo":
+			_face(img, Pal.GRAY)
+			_mouth(img)
+			_circle(img, 5, 12, 2.5, Pal.MULT)
+			_circle(img, 19, 12, 2.5, Pal.MULT)
+			_rect(img, 5, 4, 14, 1, Pal.MULT_DARK)
+		"el_ciego":
+			_face(img, Pal.GRAY_LIGHT)
+			_rect(img, 7, 11, 10, 3, Pal.INK)
+			_mouth(img)
+			_line(img, 20, 10, 22, 23, Pal.WHITE)
+		"la_gitana":
+			_face(img, Pal.INK)
+			_rect(img, 5, 5, 14, 3, Pal.MULT)
+			_px(img, 6, 13, Pal.GOLD)
+			_px(img, 18, 13, Pal.GOLD)
+			_mouth(img, Pal.MULT)
+		"el_viejo":
+			_face(img, Pal.GRAY_LIGHT)
+			_rect(img, 8, 15, 8, 4, Pal.GRAY_LIGHT)
+			_rect(img, 8, 11, 3, 2, Pal.GOLD_DARK)
+			_rect(img, 13, 11, 3, 2, Pal.GOLD_DARK)
+		"el_payador":
+			_face(img)
+			_hat(img, Color("2a2a2a"), Color("8a6a3a"))
+			_mouth(img)
+			_ellipse(img, 20, 19, 3, 4, Pal.WOOD_LIGHT)
+			_line(img, 20, 15, 23, 7, Pal.WOOD)
+		"la_heladera":
+			_rect(img, 5, 2, 14, 20, Color("dfeef2"))
+			_rect(img, 5, 9, 14, 1, Pal.GRAY)
+			_rect(img, 16, 4, 1, 3, Pal.GRAY)
+			_rect(img, 16, 12, 1, 5, Pal.GRAY)
+			_px(img, 8, 5, Color("7fd4e6"))
+			_px(img, 9, 14, Color("7fd4e6"))
+		"el_doctor":
+			_face(img, Pal.GRAY)
+			_rect(img, 6, 20, 12, 4, Pal.WHITE)
+			_ring(img, 12, 7, 2, Pal.GRAY_LIGHT)
+			_mouth(img)
+			_line(img, 9, 19, 12, 22, Pal.GRAY_DARK)
+		"el_contrabandista":
+			_face(img, Pal.INK)
+			_hat(img, Color("3a3a2a"), Pal.INK)
+			_rect(img, 7, 15, 10, 3, Pal.INK)
+			_text(img, 18, 17, "$", Pal.GOLD)
 		_:
 			return false
 	return true

@@ -21,6 +21,6 @@ const DEFS := {
 	"tres_pactos": {"name": "Firmado y sellado", "desc": "Firmá 3 pactos en una misma run."},
 	"fenix": {"name": "De las cenizas", "desc": "Que La Fénix te salve de perder."},
 	"devoto": {"name": "Devoto", "desc": "Usá 25 estampitas (en total)."},
-	"todos_capos": {"name": "Conocés a todos", "desc": "Ganale a los 16 Capos (en total)."},
+	"todos_capos": {"name": "Conocés a todos", "desc": "Ganale a todos los Capos (en total)."},
 	"todos_juegos": {"name": "Coleccionista de cajas", "desc": "Desbloqueá todos los juegos iniciales."},
 }

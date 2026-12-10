@@ -8,7 +8,7 @@ static var ENABLED: bool = OS.has_feature("demo")
 const MESAS := 2
 const STORE_URL := "https://store.steampowered.com/"
 const PITCH := [
-	"El juego completo tiene 8 mesas, 70 amuletos,",
-	"16 Capos, pactos, 6 juegos iniciales y 8 apuestas.",
+	"El juego completo tiene 8 mesas, 110 amuletos,",
+	"28 Capos, 32 estampitas, pactos, juegos y modo infinito.",
 	"Si te gustó, agregalo a tu lista de deseados: nos ayuda un montón.",
 ]
