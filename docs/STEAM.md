@@ -10,7 +10,7 @@ necesita tu cuenta, tu plata o tu decisión.
 2. **(vos)** Crear la app (te dan un **App ID**) y, para la demo, una segunda app "Demo" asociada.
 3. **(vos)** Cargar la página "Próximamente" con los textos y las imágenes de abajo. Steam revisa la página
    (unos días). Cuanto antes esté publicada, más wishlists se juntan antes del lanzamiento.
-4. **(vos)** Cargar los 20 logros en Steamworks con los **mismos ids** de `src/core/logros.gd`
+4. **(vos)** Cargar los 50 logros en Steamworks con los **mismos ids** de `src/core/logros.gd`
    (por ejemplo `primera_mesa`, `millon`). Ícono: 64×64, uno "logrado" y uno "sin lograr".
 5. **(vos)** Elegir precio (sugerido USD 6,99) y fecha. Anotarte en un **Steam Next Fest**
    (febrero, junio u octubre: la inscripción cierra semanas antes) con la demo.

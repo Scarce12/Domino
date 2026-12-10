@@ -79,7 +79,7 @@ func random_amuleto(rng: RandomNumberGenerator, exclude: Array = []) -> Amuleto:
 			break
 	var available: Array = []
 	for id in Catalog.amuleto_ids():
-		if not run.has_amuleto(id) and not exclude.has(id):
+		if not run.has_amuleto(id) and not exclude.has(id) and not Catalog.locked.has(id):
 			available.append(id)
 	if available.is_empty():
 		return null

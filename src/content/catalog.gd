@@ -149,6 +149,10 @@ const CAPOS := {
 static var _rarity_cache: Dictionary = {}
 
 
+## Amuletos que todavía no aparecen en la tienda (se desbloquean con logros). Lo llena Profile.
+static var locked: Array = []
+
+
 static func amuleto_ids() -> Array:
 	return AMULETOS.keys()
 

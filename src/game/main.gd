@@ -736,16 +736,20 @@ func _show_achievements() -> void:
 	v.add_child(UI.label(Lang.t("LOGROS  %d/%d") % [Profile.achievements.size(), Logros.DEFS.size()], UI.BIG,
 			Pal.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(HSeparator.new())
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(560, 236)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 1)
-	v.add_child(grid)
+	scroll.add_child(grid)
 	for id in Logros.DEFS:
 		var got := Profile.has_achievement(id)
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 4)
-		h.custom_minimum_size = Vector2(250, 0)
+		h.custom_minimum_size = Vector2(180, 0)
 		var icon := TextureRect.new()
 		icon.texture = PixelArt.mini_trophy(got)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -753,6 +757,9 @@ func _show_achievements() -> void:
 		h.add_child(icon)
 		var l := UI.label(Logros.DEFS[id]["name"], UI.SMALL, Pal.GOLD_LIGHT if got else Pal.GRAY)
 		l.tooltip_text = Lang.t(Logros.DEFS[id]["desc"])
+		var am_id := Logros.amuleto_of(id)
+		if am_id != "":
+			l.tooltip_text += "\n" + Lang.t("Desbloquea el amuleto: %s") % Lang.t(Catalog.create_amuleto(am_id).display_name)
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		h.add_child(l)
 		grid.add_child(h)
@@ -784,6 +791,10 @@ func _toast_achievement(id: String) -> void:
 	h.add_child(col)
 	col.add_child(UI.label("¡Logro!", UI.SMALL, Pal.CHALK_DIM))
 	col.add_child(UI.label(Logros.DEFS[id]["name"], UI.SMALL, Pal.GOLD_LIGHT))
+	var am_id := Logros.amuleto_of(id)
+	if am_id != "":
+		col.add_child(UI.label(Lang.t("Nuevo amuleto: %s") % Lang.t(Catalog.create_amuleto(am_id).display_name),
+				UI.SMALL, Pal.CHIPS_LIGHT))
 	p.reset_size()
 	p.position = Vector2(640 - p.size.x - 6, -p.size.y - 4)
 	Sfx.play("win", 1.4, -6.0)

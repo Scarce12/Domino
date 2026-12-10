@@ -333,3 +333,22 @@ func test_modo_infinito() -> void:
 	var back := RunState.from_dict(run.to_dict())
 	assert_true(back.endless)
 	assert_eq(back.mesa, 10)
+
+
+func test_logros_desbloquean_amuletos() -> void:
+	var ids := Catalog.amuleto_ids()
+	var locked := Logros.locked_amuletos([])
+	assert_eq(locked.size(), 31)
+	for am in locked:
+		assert_true(ids.has(am), "amuleto bloqueado inexistente: %s" % am)
+		assert_true(Logros.lock_of(am) != "")
+	assert_eq(Logros.locked_amuletos(Logros.DEFS.keys()).size(), 0)
+	assert_true(Logros.DEFS.size() >= 50)
+	# la tienda nunca ofrece un amuleto bloqueado
+	Catalog.locked = locked
+	var run := RunState.create("BLOQUEOS")
+	var shop := Shop.new(run)
+	for i in 60:
+		var am := shop.random_amuleto(run.rng.stream("test"))
+		assert_true(am != null and not locked.has(am.id))
+	Catalog.locked = []

@@ -12,6 +12,7 @@ const SUITES := [
 
 
 func _initialize() -> void:
+	Catalog.locked = []  # los tests no dependen de los logros del perfil local
 	TranslationServer.set_locale("es")
 	var passed := 0
 	var failed := 0

@@ -26,6 +26,12 @@ var suspended := false
 
 func _ready() -> void:
 	load_profile()
+	refresh_locks()
+
+
+## Recalcula qué amuletos siguen bloqueados.
+func refresh_locks() -> void:
+	Catalog.locked = Logros.locked_amuletos(achievements)
 
 
 func load_profile() -> void:
@@ -116,6 +122,60 @@ func on_play(result: PlayResult, rs: RoundState) -> void:
 			unlock(pair[1])
 	if rs.is_won() and rs.jugadas_played.size() == 1:
 		unlock("primer_turno")
+	_check_play(result, rs)
+
+
+## Logros por jugadas puntuales.
+func _check_play(result: PlayResult, rs: RoundState) -> void:
+	var ps: Array = result.ctx.get("placements", [])
+	var n := ps.size()
+	var doubles := 0
+	var enhanced := 0
+	var glass := 0
+	var sides := {}
+	for p in ps:
+		doubles += int(p.tile.is_double())
+		enhanced += int(p.tile.enhancement != Tile.Enhancement.NONE)
+		glass += int(p.tile.enhancement == Tile.Enhancement.GLASS)
+		sides[p.side] = true
+	if result.jugada == Scoring.Jugada.ESCALERA and n >= 4:
+		unlock("escalera_larga")
+	if doubles >= 3:
+		unlock("tres_dobles")
+	if result.jugada == Scoring.Jugada.PALO and n >= 4:
+		unlock("palo_cuatro")
+	if result.jugada == Scoring.Jugada.CAPICUA or result.jugada == Scoring.Jugada.CAPICUA_REAL:
+		stats["capicuas"] = int(stats.get("capicuas", 0)) + 1
+		if stats["capicuas"] >= 10:
+			unlock("capicua_10")
+		var c: Chain = result.chain_after
+		if c and c.left_end == 0 and c.right_end == 0:
+			unlock("capicua_blanca")
+	if result.jugada == Scoring.Jugada.CAPICUA_REAL:
+		stats["reales"] = int(stats.get("reales", 0)) + 1
+		if stats["reales"] >= 3:
+			unlock("real_x3")
+	if n == 1 and result.total >= 1000:
+		unlock("suelta_mil")
+	if result.total >= 10000:
+		unlock("diez_mil")
+	if result.mult >= 100:
+		unlock("mult_100")
+	if result.chips >= 1000:
+		unlock("chips_1000")
+	if enhanced >= 3:
+		unlock("tres_mejoras")
+	if glass >= 3:
+		unlock("tres_cristal")
+	if result.chain_after and result.chain_after.size() >= 15:
+		unlock("mesa_larga")
+	if n >= 3 and sides.size() >= 2:
+		unlock("dos_extremos")
+	var kinds := {}
+	for j in rs.jugadas_played:
+		kinds[j] = true
+	if kinds.size() >= 5:
+		unlock("cinco_tipos")
 
 
 ## Al ganar una ronda (antes del cobro).
@@ -123,7 +183,17 @@ func on_round_won(run: RunState, rs: RoundState) -> void:
 	if suspended:
 		return
 	stats["rounds_won"] += 1
+	if stats["rounds_won"] >= 100:
+		unlock("cien_rondas")
+	if rs.turns_left == 0:
+		unlock("ultimo_suspiro")
+	if run.mesa >= 3 and run.amuletos.filter(func(a): return not a.hidden).is_empty():
+		unlock("sin_amuletos")
 	if rs.capo:
+		if run.money <= 0:
+			unlock("sin_plata")
+		if rs.jugadas_played.size() == 1:
+			unlock("ganar_rapido")
 		if rs.discards_used == 0:
 			unlock("sin_descartar")
 		if not capos_beaten.has(rs.capo.id):
@@ -157,6 +227,14 @@ func check_run(run: RunState) -> void:
 		unlock("legendario")
 	if run.pactos.size() >= 3:
 		unlock("tres_pactos")
+	if run.pactos.size() >= 5:
+		unlock("pactos_5")
+	if run.money >= 100:
+		unlock("rico_100")
+	if run.collection.size() >= 40:
+		unlock("coleccion_40")
+	if run.collection.size() <= 15:
+		unlock("pozo_flaco")
 	save_profile()
 
 
@@ -166,6 +244,8 @@ func on_estampita_used() -> void:
 	stats["estampitas"] += 1
 	if stats["estampitas"] >= 25:
 		unlock("devoto")
+	if stats["estampitas"] >= 100:
+		unlock("devoto_100")
 
 
 ## Al terminar la run (victoria o derrota).
@@ -189,6 +269,12 @@ func on_run_end(run: RunState) -> void:
 			unlock("ganar_8")
 		if run.juego == "nueve":
 			unlock("nueve")
+		if stats["wins"] >= 3:
+			unlock("ganar_3")
+		if won_apuesta.size() >= 3:
+			unlock("tres_juegos")
+	if stats["runs"] >= 20:
+		unlock("veinte_runs")
 	check_run(run)
 
 
@@ -204,6 +290,7 @@ func unlock(id: String) -> void:
 	if achievements.has(id) or not Logros.DEFS.has(id):
 		return
 	achievements.append(id)
+	refresh_locks()
 	save_profile()
 	_steam_unlock(id)
 	achievement_unlocked.emit(id)
