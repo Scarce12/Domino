@@ -35,6 +35,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	_refresh()
+	Tips.show(self, "tienda", Vector2(397, 3))
 
 
 # ---------------------------------------------------------------- construcción

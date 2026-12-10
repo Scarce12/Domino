@@ -32,7 +32,10 @@ func _wait(s: float) -> void:
 
 func _run() -> void:
 	var main: Control = load("res://src/game/main.tscn").instantiate()
-	root.get_node("Profile").read_only = true
+	var profile = root.get_node("Profile")
+	profile.read_only = true
+	profile.tips_seen = []
+	profile.tips_forced = true  # para que las capturas muestren los consejos
 	root.add_child(main)
 	await _wait(0.6)
 	await _shot("titulo")

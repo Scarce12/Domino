@@ -7,6 +7,7 @@ const CRT_SHADER := preload("res://assets/shaders/crt.gdshader")
 
 var run: RunState
 var _stage: Control
+const DISSOLVE := preload("res://assets/shaders/dissolve.gdshader")
 var _screen: Control
 var _overlay: Control
 var _crt: ColorRect
@@ -77,13 +78,49 @@ func _process(delta: float) -> void:
 
 func _set_screen(node: Control) -> void:
 	_close_overlay()
+	var dissolved := false
 	if _screen:
+		dissolved = _dissolve_snapshot()
 		_screen.queue_free()
 	_screen = node
 	_stage.add_child(node)
-	# Transición: la pantalla nueva entra con un fundido rápido
-	node.modulate.a = 0.0
-	node.create_tween().tween_property(node, "modulate:a", 1.0, Settings.t(0.18))
+	if not dissolved:
+		# Primera pantalla (o sin ventana): fundido simple
+		node.modulate.a = 0.0
+		node.create_tween().tween_property(node, "modulate:a", 1.0, Settings.t(0.18))
+
+
+## Transición: congela la última imagen de la pantalla anterior y la deshace con un tramado
+## pixelado que barre en diagonal, dejando ver la pantalla nueva debajo.
+func _dissolve_snapshot() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return false
+	var xf := get_viewport().get_screen_transform()
+	var content := Rect2i(Vector2i(xf.origin), Vector2i(get_viewport().get_visible_rect().size * xf.get_scale()))
+	if content.size.x > 0 and content.size.y > 0 and Rect2i(Vector2i.ZERO, img.get_size()).encloses(content) \
+			and content.size != img.get_size():
+		img = img.get_region(content)
+	var layer := CanvasLayer.new()
+	layer.layer = 101  # encima del CRT: la imagen congelada ya lo trae
+	add_child(layer)
+	var rect := TextureRect.new()
+	rect.texture = ImageTexture.create_from_image(img)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var mat := ShaderMaterial.new()
+	mat.shader = DISSOLVE
+	mat.set_shader_parameter("cell", maxf(2.0, roundf(xf.get_scale().x * 2.0)))
+	rect.material = mat
+	layer.add_child(rect)
+	var tw := layer.create_tween()
+	tw.tween_method(func(v: float): mat.set_shader_parameter("progress", v), 0.0, 1.0, Settings.t(0.42))
+	tw.tween_callback(layer.queue_free)
+	return true
 
 
 func _bg_intensity(value: float) -> void:
@@ -483,6 +520,7 @@ func _show_end() -> void:
 # ---------------------------------------------------------------- ventanas
 
 func _new_overlay(dim: float = 0.6) -> VBoxContainer:
+	Tips.close(get_tree())
 	_close_overlay()
 	_overlay = ColorRect.new()
 	(_overlay as ColorRect).color = Color(Pal.INK, dim)
@@ -798,6 +836,14 @@ func _show_options() -> void:
 	lang_row.add_child(lang)
 	v.add_child(lang_row)
 	var buttons := _buttons_row(v)
+	var tips := UI.button("Ver consejos otra vez", Pal.GRAY_DARK)
+	tips.pressed.connect(func():
+		Profile.tips_seen.clear()
+		Profile.tips_forced = true
+		Profile.save_profile()
+		tips.disabled = true
+		tips.text = Lang.t("Los consejos van a volver a aparecer."))
+	buttons.add_child(tips)
 	var done := UI.button("Listo", Pal.ORANGE)
 	done.pressed.connect(func():
 		Settings.save_settings()

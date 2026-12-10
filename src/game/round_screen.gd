@@ -72,6 +72,7 @@ func _ready() -> void:
 		_capo_intro()
 	else:
 		_msg("Clic: elegir ficha - Clic derecho: marcar para descartar")
+		_tip("descartar" if not Tips.pending("jugar") else "jugar")
 
 
 # ---------------------------------------------------------------- construcción
@@ -457,6 +458,11 @@ func _capo_intro() -> void:
 	busy = false
 	_refresh()
 	_msg("La regla del Capo está en la pizarra.")
+	_tip("capo")
+
+
+func _tip(id: String) -> void:
+	Tips.show(fx_layer, id, Vector2(RIGHT_X + RIGHT_W / 2.0, 3), RIGHT_W - 22)
 
 
 # ---------------------------------------------------------------- interacción
@@ -544,6 +550,7 @@ func _stage(t: Tile, side: int) -> void:
 	Sfx.play("pick", 1.0 + staged.size() * 0.08)
 	_refresh()
 	if _preview and _preview.valid:
+		_tip("jugada")
 		_msg(Lang.t("Enter para jugar - podés sumar hasta %d fichas") % rs.max_tiles)
 		UI.pop(lbl_jugada, 1.15)
 		var v := chain_view.view_for(t)
@@ -670,6 +677,7 @@ func _play() -> void:
 		Sfx.play("error")
 		return
 	Profile.on_play(result, rs)
+	Tips.close(get_tree())
 	staged.clear()
 	marked.assign(marked.filter(func(t): return rs.hand.has(t)))
 	_cancel_pending()
@@ -692,6 +700,8 @@ func _play() -> void:
 	_refresh()
 	_deal_in()
 	_check_end()
+	if not rs.is_won() and not rs.is_lost():
+		_tip("objetivo")
 
 
 func _step_position(step: Dictionary, result: PlayResult, placements: Array[Placement], i: int) -> Vector2:

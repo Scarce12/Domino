@@ -14,6 +14,8 @@ var capos_beaten: Array = []
 var achievements: Array = []
 ## Juegos que ya se anunciaron como desbloqueados.
 var announced: Array = ["clasico"]
+var tips_seen: Array = []
+var tips_forced := false  ## la persona pidió volver a ver los consejos
 var last_juego := "clasico"
 var last_apuesta := 1
 ## Para que las herramientas puedan jugar sin tocar el perfil real.
@@ -37,6 +39,8 @@ func load_profile() -> void:
 	capos_beaten = data.get("capos_beaten", [])
 	achievements = data.get("achievements", [])
 	announced = data.get("announced", announced)
+	tips_seen = data.get("tips_seen", tips_seen)
+	tips_forced = bool(data.get("tips_forced", false))
 	last_juego = str(data.get("last_juego", "clasico"))
 	last_apuesta = int(data.get("last_apuesta", 1))
 
@@ -47,7 +51,7 @@ func save_profile() -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"stats": stats, "won_apuesta": won_apuesta, "capos_beaten": capos_beaten,
-				"achievements": achievements, "announced": announced, "last_juego": last_juego,
+				"achievements": achievements, "announced": announced, "tips_seen": tips_seen, "tips_forced": tips_forced, "last_juego": last_juego,
 				"last_apuesta": last_apuesta}, "\t"))
 
 
