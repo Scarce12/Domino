@@ -338,7 +338,7 @@ func _on_consumable(index: int, button: int) -> void:
 			_msg(Lang.t("Usaste %s.") % Estampitas.display_name(id))
 			_refresh()
 			return
-	_msg("Esta estampita se usa durante una ronda (clic derecho: vender por $1).", true)
+	_msg(Touch.hint("Esta estampita se usa durante una ronda (clic derecho: vender por $1).", "Esta estampita se usa durante una ronda (mantenela apretada: vender por $1)."), true)
 
 
 # ---------------------------------------------------------------- sobre

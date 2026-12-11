@@ -352,6 +352,11 @@ Automático,Automatic,Automático
 Mando: stick mueve - A elige - X marca - Y juega - B vuelve,Gamepad: stick moves - A picks - X marks - Y plays - B back,Controle: analógico move - A escolhe - X marca - Y joga - B volta
 Créditos,Credits,Créditos
 CONSEJO,TIP,DICA
+Tocá: elegir ficha - Mantené apretada: marcar para descartar,Tap: pick a tile - Hold: mark to discard,Toque: escolher peça - Segure: marcar para descartar
+Tocá: jugar - Mantené: marcar - Atrás: menú,Tap: play - Hold: mark - Back: menu,Toque: jogar - Segure: marcar - Voltar: menu
+Esta estampita se usa durante una ronda (mantenela apretada: vender por $1).,This holy card is used during a round (hold it: sell for $1).,Este santinho é usado durante uma rodada (segure: vender por $1).
+¿Mano mala? Mantené apretadas las fichas para marcarlas y descartalas: vuelven al pozo y robás otras.,Bad hand? Hold tiles to mark them and discard them: they go back to the boneyard and you draw others.,Mão ruim? Segure as peças para marcá-las e descarte: elas voltam ao monte e você compra outras.
+"Marcá %d ficha%s primero (clic derecho, o mantenela apretada en el celular).","Mark %d tile%s first (right click, or hold it on a phone).","Marque %d peça%s primeiro (clique direito, ou segure no celular)."
 %d de %d amuletos desbloqueados. Los demás se ganan con logros.,%d of %d amulets unlocked. The rest are earned with achievements.,%d de %d amuletos desbloqueados. Os outros se ganham com conquistas.
 %d estampitas. Se usan durante la ronda sobre las fichas marcadas.,%d holy cards. They're used during a round on your marked tiles.,%d santinhos. São usados durante a rodada nas peças marcadas.
 Bloqueado,Locked,Bloqueado

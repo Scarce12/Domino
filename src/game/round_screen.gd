@@ -73,7 +73,7 @@ func _ready() -> void:
 		_capo_intro()
 	else:
 		if Profile.show_help():
-			_msg("Clic: elegir ficha - Clic derecho: marcar para descartar")
+			_msg(Touch.hint("Clic: elegir ficha - Clic derecho: marcar para descartar", "Tocá: elegir ficha - Mantené apretada: marcar para descartar"))
 		_tip("descartar" if not Tips.pending("jugar") else "jugar")
 
 
@@ -175,7 +175,7 @@ func _build() -> void:
 		b.custom_minimum_size = Vector2(96, 26)
 		buttons.add_child(b)
 
-	var hint := UI.label("Clic: jugar - Clic der.: marcar - Enter: confirmar - Esc: menú", UI.SMALL,
+	var hint := UI.label(Touch.hint("Clic: jugar - Clic der.: marcar - Enter: confirmar - Esc: menú", "Tocá: jugar - Mantené: marcar - Atrás: menú"), UI.SMALL,
 			Color(Pal.CHALK, 0.4), HORIZONTAL_ALIGNMENT_CENTER)
 	hint.position = Vector2(RIGHT_X, 302)
 	hint.size = Vector2(RIGHT_W, 14)

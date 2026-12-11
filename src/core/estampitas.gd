@@ -62,7 +62,7 @@ static func price(id: String) -> int:
 static func why_not(id: String, targets: Array[Tile]) -> String:
 	var d: Dictionary = DEFS[id]
 	if targets.size() < d["min"]:
-		return Lang.t("Marcá %d ficha%s con clic derecho primero.") % [d["min"], "" if d["min"] == 1 else "s"]
+		return Lang.t("Marcá %d ficha%s primero (clic derecho, o mantenela apretada en el celular).") % [d["min"], "" if d["min"] == 1 else "s"]
 	if targets.size() > d["max"]:
 		if d["max"] == 0:
 			return ""

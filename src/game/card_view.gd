@@ -171,13 +171,26 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	return v
 
 
+var _touch := {}
+
+
 func _gui_input(event: InputEvent) -> void:
+	if Touch.ENABLED and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var b := Touch.on_input(_touch, event)
+		if b >= 0:
+			pressed.emit(self, b)
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.pressed:
 		pressed.emit(self, event.button_index)
 		accept_event()
 
 
 func _process(delta: float) -> void:
+	if Touch.ENABLED:
+		var lb := Touch.on_process(_touch, delta)
+		if lb >= 0:
+			pressed.emit(self, lb)
 	if face == null:
 		return
 	var target := -3.0 if (_hover and hover_enabled) else 0.0

@@ -47,7 +47,10 @@ static func show(parent: Node, id: String, at: Vector2, width: float = 456.0) ->
 	var title := UI.label("CONSEJO", UI.SMALL, Pal.GOLD_LIGHT)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(title)
-	var text := UI.label(TEXTS[id], UI.SMALL, Pal.CHALK)
+	var body: String = TEXTS[id]
+	if Touch.ENABLED and id == "descartar":
+		body = "¿Mano mala? Mantené apretadas las fichas para marcarlas y descartalas: vuelven al pozo y robás otras."
+	var text := UI.label(body, UI.SMALL, Pal.CHALK)
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(width - 86, 0)

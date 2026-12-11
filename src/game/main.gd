@@ -922,6 +922,17 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Si la ventana pierde el foco (Alt+Tab, botón de Steam en la Deck) en plena ronda o tienda,
 ## se abre la pausa sola para que nada siga pasando sin que lo veas.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		# Botón/gesto Atrás de Android: hace lo mismo que Esc; en el menú principal sale del juego
+		if _overlay == null and not (_screen is RoundScreen or _screen is ShopScreen):
+			get_tree().quit()
+			return
+		for pressed in [true, false]:
+			var ev := InputEventKey.new()
+			ev.keycode = KEY_ESCAPE
+			ev.pressed = pressed
+			Input.parse_input_event(ev)
+		return
 	# (Profile.read_only = lo está manejando una herramienta automática: no se pausa)
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _overlay == null and not Profile.read_only \
 			and (_screen is RoundScreen or _screen is ShopScreen):

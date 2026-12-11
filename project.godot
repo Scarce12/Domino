@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Dominoom"
 config/version="0.3.0"
+config/quit_on_go_back=false
 config/description="Roguelite de construcción de mazo con fichas de dominó."
 run/main_scene="res://src/game/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -35,6 +36,7 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/scale_mode="fractional"
+window/handheld/orientation=4
 
 [gui]
 
@@ -45,6 +47,7 @@ theme/custom_font="res://assets/fonts/monogram-extended.ttf"
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 
 [internationalization]
 
