@@ -51,3 +51,10 @@ func blocks_enhancements() -> bool:
 ## Factor sobre los puntos que suma cada ficha.
 func tile_chip_factor() -> float:
 	return 1.0
+
+
+## Acción "con las manos" al empezar cada turno (antes de que elijas): roba, cambia, da vuelta
+## o traba fichas, o mete mano en la mesa. Modifica `rs` y devuelve qué hizo para que la pantalla
+## lo anime: {"kind": "...", "tiles": [...], ...}. Vacío si no hace nada.
+func act(_rs: RoundState) -> Dictionary:
+	return {}

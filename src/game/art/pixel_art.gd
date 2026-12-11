@@ -6,6 +6,8 @@ extends RefCounted
 const TILE_THICKNESS := 3
 
 static var _cache: Dictionary = {}
+## Cartas con el diseño anterior (Opciones). Si es false se usan las de CardArt2.
+static var classic_cards := false
 
 ## Paleta de cada tipo de ficha: cuerpo, brillo, sombra, canto, canto oscuro, contorno, ranura.
 const TILE_LOOKS := {
@@ -537,6 +539,8 @@ static func _jugada_glyph(img: Image, jugada: int) -> void:
 
 ## Carta de amuleto: marco del color de la rareza, fondo con rombos y gemas de rareza.
 static func amuleto_card(id: String, rarity: int) -> Texture2D:
+	if not classic_cards:
+		return _cached("v2_am_%s" % id, func(): return CardArt2.amuleto(id, rarity))
 	return _cached("am_%s" % id, func():
 		var col: Color = Pal.RARITY.get(rarity, Pal.RARITY[0])
 		var frame := col if rarity < 3 else Pal.GOLD
@@ -562,6 +566,8 @@ static func amuleto_card(id: String, rarity: int) -> Texture2D:
 
 ## Estampita: estilo de estampita religiosa (marco dorado, rayos de luz, placa crema con estrellitas).
 static func estampita_card(id: String) -> Texture2D:
+	if not classic_cards:
+		return _cached("v2_es_%s" % id, func(): return CardArt2.estampita(id))
 	return _cached("es_%s" % id, func():
 		# Marco rosa de estampita (distinto del dorado de los legendarios)
 		var img := _card_shell(Color("d8607e"), Color("efe2c0"), Pal.MULT)
@@ -582,6 +588,8 @@ static func estampita_card(id: String) -> Texture2D:
 
 ## Tiza: pizarra con la barrita de tiza y, en la placa, un dibujito de la jugada que sube.
 static func tiza_card(jugada: int) -> Texture2D:
+	if not classic_cards:
+		return _cached("v2_tiza_%d" % jugada, func(): return CardArt2.tiza(jugada))
 	return _cached("tiza_%d" % jugada, func():
 		# Marco de tiza blanca (distinto del azul de los amuletos comunes)
 		var img := _card_shell(Color("d6e2df"), Pal.SLATE, Pal.CHALK)
@@ -596,6 +604,8 @@ static func tiza_card(jugada: int) -> Texture2D:
 
 ## Sobre cerrado: borde superior dentado, fondo metalizado y abanico de cartas en la placa.
 static func sobre_card(id: String) -> Texture2D:
+	if not classic_cards:
+		return _cached("v2_sobre_%s" % id, func(): return CardArt2.sobre(id))
 	return _cached("sobre_%s" % id, func():
 		var col: Color = {"fichas": Color("8a2a3a"), "estampitas": Pal.GOLD_DARK, "tizas": Pal.CHIPS_DARK}[id]
 		var img := _card_shell(col.lightened(0.15), col.darkened(0.45), Pal.GOLD_LIGHT)
@@ -618,6 +628,8 @@ static func sobre_card(id: String) -> Texture2D:
 
 ## Pacto: un contrato de pergamino con sello de lacre.
 static func pacto_card(id: String) -> Texture2D:
+	if not classic_cards:
+		return _cached("v2_pa_%s" % id, func(): return CardArt2.pacto(id))
 	return _cached("pa_%s" % id, func():
 		var wax := Color("a8202c")
 		var img := _card_shell(Color("5a1a22"), Color("e8d8b0"), Pal.GOLD_DARK)
@@ -690,6 +702,27 @@ static func mini_trophy(got: bool) -> Texture2D:
 		_rect(img, 4, 6, 2, 2, c.darkened(0.2))
 		_rect(img, 2, 8, 6, 2, Pal.INK)
 		_rect(img, 3, 8, 4, 1, c.darkened(0.3))
+		return img)
+
+
+## Candado (11x13) para las fichas trabadas por El Escribano.
+static func padlock() -> Texture2D:
+	return _cached("padlock", func():
+		var img := _new_image(11, 13)
+		# arco
+		_rect(img, 2, 0, 7, 1, Pal.INK)
+		_rect(img, 1, 1, 2, 5, Pal.INK)
+		_rect(img, 8, 1, 2, 5, Pal.INK)
+		_rect(img, 3, 1, 5, 1, Pal.GRAY_LIGHT)
+		_rect(img, 2, 2, 1, 4, Pal.GRAY_LIGHT)
+		_rect(img, 8, 2, 1, 4, Pal.GRAY)
+		# cuerpo
+		_rect(img, 0, 5, 11, 8, Pal.INK)
+		_rect(img, 1, 6, 9, 6, Pal.GOLD)
+		_rect(img, 1, 6, 9, 1, Pal.GOLD_LIGHT)
+		_rect(img, 1, 11, 9, 1, Pal.GOLD_DARK)
+		_rect(img, 5, 8, 1, 2, Pal.INK)
+		_px(img, 5, 7, Pal.INK)
 		return img)
 
 

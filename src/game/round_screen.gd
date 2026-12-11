@@ -54,6 +54,10 @@ var btn_discard: Button
 var btn_undo: Button
 var btn_pass: Button
 var _hand_views: Dictionary = {}  # Tile -> TileView
+## El Capo que habla (null en rondas sin Capo).
+var talk: CapoTalk
+var _idle := 0.0
+var _idle_next := 18.0
 var _known_hand: Array = []
 var _plays_overlay: Control
 
@@ -66,6 +70,7 @@ func setup(p_run: RunState) -> RoundScreen:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rs = run.start_round()
+	rs.auto_capo_turn = false  # lo que hace el Capo se anima después de cada jugada
 	_build()
 	_refresh()
 	_deal_in()
@@ -186,6 +191,11 @@ func _build() -> void:
 	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fx_layer)
+
+	if rs.capo and CapoFrases.has_capo(rs.capo.id):
+		talk = CapoTalk.new().setup(rs.capo.id)
+		talk.position = Vector2(RIGHT_X + 8, TABLE_Y + 6)
+		add_child(talk)
 
 
 ## Pizarra izquierda: rival, objetivo, puntaje, cálculo de la jugada, turnos, descartes y dinero.
@@ -429,7 +439,12 @@ func _refresh() -> void:
 
 func _sorted_hand() -> Array:
 	var sorted := rs.hand.duplicate()
-	sorted.sort_custom(func(x: Tile, y: Tile): return x.a < y.a or (x.a == y.a and x.b < y.b))
+	# Las boca abajo van al final: si se ordenaran, su lugar delataría qué ficha son
+	var down := func(t: Tile) -> int: return 1 if rs.face_down.has(t) else 0
+	sorted.sort_custom(func(x: Tile, y: Tile):
+		if down.call(x) != down.call(y):
+			return down.call(x) < down.call(y)
+		return x.a < y.a or (x.a == y.a and x.b < y.b))
 	return sorted
 
 
@@ -460,9 +475,16 @@ func _refresh_hand() -> void:
 			for s in sides:
 				fits = fits or chain.can_place(t, s)
 			view.playable = fits and staged.size() < rs.max_tiles
-		if rs.capo and rs.capo.is_debuffed(t):
+		if rs.capo and rs.capo.is_debuffed(t) and not rs.face_down.has(t):
 			view.set_debuffed(true)
+		if rs.face_down.has(t) and idx < 0:
+			view.set_face_down(true)
+		if rs.locked.has(t):
+			view.set_locked(true)
 		view.clicked.connect(_on_tile_clicked)
+		view.draggable = not busy
+		view.drag_started.connect(_on_drag_start)
+		view.drag_ended.connect(_on_drag_end)
 		hand_layer.add_child(view)
 		_hand_views[t] = view
 		x += TileView.SHORT + gap
@@ -526,7 +548,14 @@ func _capo_intro() -> void:
 	await tw.finished
 	busy = false
 	_refresh()
-	_msg("La regla del Capo está en la pizarra.")
+	if Profile.show_help():
+		_msg("La regla del Capo está en la pizarra.")
+	if talk:
+		talk.say_moment("intro")
+	busy = true
+	await _capo_act()
+	busy = false
+	_refresh()
 	_tip("capo")
 
 
@@ -558,6 +587,12 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 	if busy:
 		return
 	var t := view.tile
+	_idle = 0.0
+	if rs.locked.has(t):
+		_msg(Lang.t("%s: esa ficha tiene candado este turno.") % rs.capo.display_name, true)
+		Sfx.play("error")
+		view.shake()
+		return
 	if button == MOUSE_BUTTON_RIGHT:
 		if _staged_index(t) >= 0:
 			return
@@ -603,6 +638,8 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 	if not fits_left and not fits_right:
 		if chain.fits_anywhere(t):
 			_msg(Lang.t("%s: solo se puede jugar a la derecha.") % rs.capo.display_name, true)
+		elif rs.face_down.has(t):
+			_msg("Esa ficha no encaja (estaba boca abajo).", true)
 		else:
 			_msg(Lang.t("[%d|%d] no encaja: los extremos son %d y %d.") % [t.a, t.b, chain.left_end, chain.right_end], true)
 		Sfx.play("error")
@@ -613,7 +650,7 @@ func _on_tile_clicked(view: TileView, button: int) -> void:
 		Sfx.play("pick", 1.2)
 		_refresh()
 		chain_view.show_end_choice(true)
-		_msg("¿En qué extremo? Usá < / > o las teclas A / D.")
+		_msg("¿En qué extremo? Usá < / > o las teclas A / D." if Profile.show_help() else "¿En qué extremo?")
 		return
 	_stage(t, Chain.Side.LEFT if fits_left and not fits_right else Chain.Side.RIGHT)
 
@@ -625,7 +662,10 @@ func _stage(t: Tile, side: int) -> void:
 	_refresh()
 	if _preview and _preview.valid:
 		_tip("jugada")
-		_msg(Lang.t("Enter para jugar - podés sumar hasta %d fichas") % rs.max_tiles)
+		if Profile.show_help():
+			_msg(Lang.t("Enter para jugar - podés sumar hasta %d fichas") % rs.max_tiles)
+		else:
+			_msg("")
 		UI.pop(lbl_jugada, 1.15)
 		var v := chain_view.view_for(t)
 		if v:
@@ -695,6 +735,9 @@ func _discard() -> void:
 		_refresh()
 		_deal_in()
 		_msg(Lang.t("Devolviste %d ficha%s al fondo del pozo.") % [n, "" if n == 1 else "s"])
+		_idle = 0.0
+		if talk and not talk.is_talking() and randf() < 0.3:
+			talk.say_moment("azar")
 
 
 func _pass() -> void:
@@ -704,6 +747,12 @@ func _pass() -> void:
 	Sfx.play("debuff")
 	_msg("Pasaste el turno.", true)
 	_refresh()
+	if not rs.is_lost():
+		busy = true
+		rs.capo_turn()
+		await _capo_act()
+		busy = false
+		_refresh()
 	_check_end()
 
 
@@ -780,6 +829,15 @@ func _play() -> void:
 	busy = false
 	_refresh()
 	_deal_in()
+	_idle = 0.0
+	if talk and not rs.is_won():
+		_react(result)
+	if not rs.is_won() and not rs.is_lost():
+		busy = true
+		rs.capo_turn()
+		await _capo_act()
+		busy = false
+		_refresh()
 	_check_end()
 	if not rs.is_won() and not rs.is_lost():
 		_tip("objetivo")
@@ -933,6 +991,8 @@ func _check_end() -> void:
 		_msg(Lang.t("¡Le ganaste a %s!") % run.rival_name())
 		Sfx.play("win")
 		await _wait(0.6)
+		# Ganarle de una (con la primera jugada) tiene su propio comentario
+		await _last_words("de_una" if rs.jugadas_played.size() == 1 and randf() < 0.7 else "gana")
 		round_finished.emit(true)
 	elif rs.is_lost():
 		busy = true
@@ -940,4 +1000,251 @@ func _check_end() -> void:
 		_msg("Te quedaste sin turnos.", true)
 		Sfx.play("lose")
 		await _wait(1.2)
+		await _last_words("pierde")
 		round_finished.emit(false)
+
+
+# ---------------------------------------------------------------- el Capo habla y mete mano
+
+## Comentario del Capo después de una jugada: fuerte, cuando su regla muerde, o uno suelto.
+func _react(result: PlayResult) -> void:
+	var big := result.total >= rs.target * 0.4
+	var bitten := false
+	for step in result.steps:
+		if step["kind"] == "debuff":
+			bitten = true
+	# Capos cuya regla pega en cada jugada aunque no anule fichas
+	if rs.capo.id in ["la_heladera", "el_cobrador", "el_borracho", "el_doctor", "la_sombra", "el_sordo", "el_mozo"]:
+		bitten = bitten or randf() < 0.4
+	if big:
+		talk.say_moment("grande")
+	elif bitten and randf() < 0.75:
+		talk.say_moment("habilidad")
+	elif randf() < 0.45:
+		talk.say_moment("jugada")
+
+
+## Últimas palabras al terminar la ronda: espera a que el Capo termine (o a que hagas clic).
+func _last_words(moment: String) -> void:
+	if talk == null or not talk.say_moment(moment):
+		return
+	var limit := 10.0
+	while talk.is_talking() and limit > 0.0:
+		await get_tree().process_frame
+		limit -= get_process_delta_time()
+
+
+## Anima lo que el Capo hizo con las manos al empezar el turno (ver Capo.act).
+func _capo_act() -> void:
+	var a := rs.capo_action
+	if a.is_empty():
+		return
+	rs.capo_action = {}
+	var tiles: Array = a.get("tiles", [])
+	var from_capo := talk.get_global_rect().position + Vector2(24, 24) if talk else Vector2(RIGHT_X + 30, TABLE_Y + 30)
+	if talk:
+		talk.say_moment("habilidad")
+	Sfx.play("capo", 1.5, -10.0)
+	await _wait(0.4)
+	match a["kind"]:
+		"steal", "swap":
+			# Las fichas se van volando al pozo y llegan otras
+			var to := pozo_view.get_global_rect().get_center()
+			var i := 0
+			for t in tiles:
+				var hv: TileView = _hand_views.get(t)
+				if hv:
+					_ghost(hv.face.texture, hv.global_position, to, i * 0.08)
+					hv.visible = false
+					i += 1
+			Sfx.play("shuffle", 1.2)
+			await _wait(0.4)
+			_refresh()
+			_deal_in()
+		"flip":
+			_refresh()
+			var i := 0
+			for t in tiles:
+				var hv: TileView = _hand_views.get(t)
+				if hv:
+					hv.set_face_down(false)
+					hv.flip_to(true, 0.1 + i * 0.14)
+					i += 1
+			Fx.burst(fx_layer, hand_layer.get_global_rect().get_center(), Pal.NEON_PURPLE, 14, 70)
+		"lock":
+			_refresh()
+			var i := 0
+			for t in tiles:
+				var hv: TileView = _hand_views.get(t)
+				if hv:
+					hv.set_locked(false)
+					get_tree().create_timer(Settings.t(i * 0.15)).timeout.connect(func():
+						if is_instance_valid(hv):
+							hv.set_locked(true, true)
+							Sfx.play("clack", 0.55))
+					i += 1
+		"brick":
+			_refresh()
+			var v := chain_view.view_for(tiles[0])
+			if v:
+				v.fly_from(from_capo, 0.3)
+				get_tree().create_timer(Settings.t(0.28)).timeout.connect(func():
+					Sfx.play("clack", 0.8)
+					Fx.burst(fx_layer, v.get_global_rect().get_center(), Pal.ORANGE, 8, 50))
+		"sweep":
+			var v := chain_view.view_for(tiles[0])
+			if v:
+				var from := v.global_position
+				var side_x := RIGHT_X - 30.0 if int(a.get("side", 0)) == Chain.Side.LEFT else 660.0
+				_ghost(v.face.texture, from, Vector2(side_x, from.y - 24), 0.0)
+			Sfx.play("shuffle", 0.8)
+			_refresh()
+	await _wait(0.5)
+
+
+## Copia de una ficha que se va volando de un lugar a otro y desaparece.
+func _ghost(tex: Texture2D, from: Vector2, to: Vector2, delay: float) -> void:
+	var g := TextureRect.new()
+	g.texture = tex
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(g)
+	g.global_position = from
+	g.pivot_offset = tex.get_size() / 2.0
+	var tw := g.create_tween().set_parallel(true)
+	tw.tween_property(g, "global_position", to - tex.get_size() / 2.0, Settings.t(0.38)).set_delay(Settings.t(delay)) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(g, "rotation", randf_range(-1.2, 1.2), Settings.t(0.38)).set_delay(Settings.t(delay))
+	tw.tween_property(g, "modulate:a", 0.0, Settings.t(0.2)).set_delay(Settings.t(delay + 0.22))
+	tw.chain().tween_callback(g.queue_free)
+
+
+## Charla suelta mientras pensás (y la ficha que estás arrastrando sigue al puntero).
+func _process(delta: float) -> void:
+	if _drag_ghost:
+		_drag_ghost.global_position = (get_global_mouse_position() - _drag_offset).round()
+		_update_drop_hint()
+	if talk == null or busy or talk.is_talking() or _plays_overlay:
+		return
+	_idle += delta
+	if _idle >= _idle_next:
+		_idle = 0.0
+		_idle_next = randf_range(14.0, 24.0)
+		talk.say_moment("azar")
+
+
+# ---------------------------------------------------------------- arrastrar fichas
+
+var _drag_ghost: TextureRect
+var _drag_hint: ColorRect
+var _drag_offset := Vector2.ZERO
+
+
+func _on_drag_start(view: TileView) -> void:
+	if busy or rs.locked.has(view.tile):
+		return
+	_cancel_pending()
+	_idle = 0.0
+	_drag_offset = get_global_mouse_position() - view.global_position
+	_drag_hint = ColorRect.new()
+	_drag_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drag_hint.visible = false
+	fx_layer.add_child(_drag_hint)
+	_drag_ghost = TextureRect.new()
+	_drag_ghost.texture = view.face.texture
+	_drag_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drag_ghost.pivot_offset = view.face.texture.get_size() / 2.0
+	_drag_ghost.rotation = 0.06
+	fx_layer.add_child(_drag_ghost)
+	_drag_ghost.global_position = view.global_position
+	view.modulate.a = 0.3
+	Sfx.play("pick", 1.15)
+
+
+## Lado de la mesa donde caería la ficha (-1 si el puntero no está sobre la mesa).
+func _drop_side(global_pos: Vector2) -> int:
+	if not chain_view.get_global_rect().grow(8).has_point(global_pos):
+		return -1
+	var chain := _current_chain()
+	if chain.is_empty():
+		return Chain.Side.RIGHT
+	var a := chain_view.view_for(chain.tiles[0])
+	var b := chain_view.view_for(chain.tiles.back())
+	var mid := chain_view.get_global_rect().get_center().x
+	if a and b:
+		mid = (a.get_global_rect().get_center().x + b.get_global_rect().get_center().x) / 2.0
+	return Chain.Side.LEFT if global_pos.x < mid else Chain.Side.RIGHT
+
+
+func _drop_fits(t: Tile, side: int) -> bool:
+	var chain := _current_chain()
+	return chain.is_empty() or (rs.allowed_sides().has(side) and chain.can_place(t, side))
+
+
+## Resalta la mitad de la mesa donde caería: verde si encaja, rojo si no.
+func _update_drop_hint() -> void:
+	var side := _drop_side(get_global_mouse_position())
+	_drag_hint.visible = side >= 0
+	if side < 0:
+		return
+	var r := chain_view.get_global_rect()
+	var mid := r.get_center().x
+	var chain := _current_chain()
+	if not chain.is_empty():
+		var a := chain_view.view_for(chain.tiles[0])
+		var b := chain_view.view_for(chain.tiles.back())
+		if a and b:
+			mid = (a.get_global_rect().get_center().x + b.get_global_rect().get_center().x) / 2.0
+	var ghost_tile: Tile = null
+	for v in _hand_views.values():
+		if v.is_dragging():
+			ghost_tile = v.tile
+	var fits := ghost_tile != null and _drop_fits(ghost_tile, side)
+	if chain.is_empty():
+		_drag_hint.global_position = r.position
+		_drag_hint.size = r.size
+	elif side == Chain.Side.LEFT:
+		_drag_hint.global_position = r.position
+		_drag_hint.size = Vector2(mid - r.position.x, r.size.y)
+	else:
+		_drag_hint.global_position = Vector2(mid, r.position.y)
+		_drag_hint.size = Vector2(r.end.x - mid, r.size.y)
+	_drag_hint.color = Color(Pal.FELT_GLOW, 0.22) if fits else Color(Pal.MULT, 0.16)
+
+
+func _on_drag_end(view: TileView, global_pos: Vector2) -> void:
+	if _drag_ghost == null:
+		return
+	_drag_ghost.queue_free()
+	_drag_ghost = null
+	_drag_hint.queue_free()
+	_drag_hint = null
+	view.modulate.a = 1.0
+	if busy:
+		return
+	var t := view.tile
+	var side := _drop_side(global_pos)
+	var idx := _staged_index(t)
+	if side < 0:
+		# Soltada fuera de la mesa: si estaba elegida, vuelve a la mano
+		if idx >= 0:
+			staged.resize(idx)
+			Sfx.play("unpick")
+			_refresh()
+		return
+	if idx >= 0:
+		return
+	marked.erase(t)
+	if staged.size() >= rs.max_tiles:
+		_msg(Lang.t("Máximo %d fichas por turno.") % rs.max_tiles, true)
+		Sfx.play("error")
+		_refresh()
+		return
+	var sides := rs.allowed_sides()
+	if _current_chain().is_empty():
+		_stage(t, sides[sides.size() - 1])
+	elif _drop_fits(t, side):
+		_stage(t, side)
+	elif _drop_fits(t, 1 - side):
+		_stage(t, 1 - side)
+	else:
+		_on_tile_clicked(view, MOUSE_BUTTON_LEFT)  # mismo aviso que con un clic

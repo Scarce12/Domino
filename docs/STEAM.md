@@ -81,7 +81,7 @@ Llegá al objetivo antes de quedarte sin turnos y pasá al siguiente rival.
 
 - **110 amuletos** que se combinan entre sí: dobles que puntúan dos veces, bolas de nieve de Mult,
   chanchitas de ahorro, una Fénix que te salva una vez.
-- **28 Capos**, uno por mesa, cada uno con una regla que rompe tu estrategia.
+- **34 Capos**, uno por mesa, cada uno con una regla que rompe tu estrategia (algunos te roban, te traban o te dan vuelta las fichas), y te hablan mientras jugás.
 - **Pactos** con un desconocido después de cada Capo: siempre te dan algo, siempre te cobran algo.
 - **32 estampitas** para transformar tus fichas para siempre: doradas, de cristal, de fuego, de piedra.
 - **6 juegos iniciales**, incluido el Doble Nueve de 55 fichas, y **8 apuestas** de dificultad.
@@ -98,7 +98,7 @@ Hit the target before you run out of turns and move on to the next rival.
 
 - **110 amulets** that feed off each other: doubles that score twice, snowballing Mult,
   piggy banks, a Phoenix that saves you once.
-- **28 Capos**, one per table, each with a rule that breaks your strategy.
+- **34 Capos**, one per table, each with a rule that breaks your strategy (some steal, lock or flip your tiles), and they talk to you while you play.
 - **Pacts** with a stranger after every Capo: they always give, they always take.
 - **20 holy cards** that change your tiles forever: gold, glass, fire, stone.
 - **6 starting sets**, including the 55-tile Double Nine, and **8 difficulty stakes**.

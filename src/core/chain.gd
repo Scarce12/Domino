@@ -60,6 +60,23 @@ func place(tile: Tile, side: int) -> Array[int]:
 	return [connect, new_end]
 
 
+## Saca la ficha de una punta (la usa El Barrendero) y devuelve la ficha sacada, o null.
+func remove_end(side: int) -> Tile:
+	if is_empty():
+		return null
+	var t: Tile
+	if side == Side.LEFT:
+		t = tiles.pop_front()
+		left_end = t.other(left_end)
+	else:
+		t = tiles.pop_back()
+		right_end = t.other(right_end)
+	if is_empty():
+		left_end = -1
+		right_end = -1
+	return t
+
+
 func clone() -> Chain:
 	var c := Chain.new()
 	c.tiles = tiles.duplicate()

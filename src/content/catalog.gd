@@ -144,6 +144,13 @@ const CAPOS := {
 	"la_heladera": preload("res://src/content/capos/la_heladera.gd"),
 	"el_doctor": preload("res://src/content/capos/el_doctor.gd"),
 	"el_contrabandista": preload("res://src/content/capos/el_contrabandista.gd"),
+	# Capos que meten mano en tus fichas o en la mesa
+	"el_carterista": preload("res://src/content/capos/el_carterista.gd"),
+	"el_barajador": preload("res://src/content/capos/el_barajador.gd"),
+	"el_ilusionista": preload("res://src/content/capos/el_ilusionista.gd"),
+	"el_escribano": preload("res://src/content/capos/el_escribano.gd"),
+	"el_albanil": preload("res://src/content/capos/el_albanil.gd"),
+	"el_barrendero": preload("res://src/content/capos/el_barrendero.gd"),
 }
 
 static var _rarity_cache: Dictionary = {}

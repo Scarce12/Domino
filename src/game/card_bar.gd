@@ -63,6 +63,12 @@ func refresh() -> void:
 		x += PixelArt.CARD_W + GAP
 
 
+## La última carta de amuleto o de estampita (adonde vuela lo que se compra en la tienda).
+func last_card(estampita: bool) -> CardView:
+	var list := _consumable_cards if estampita else _amuleto_cards
+	return list.back() if not list.is_empty() else null
+
+
 ## Destella el amuleto que acaba de activarse (por nombre).
 func flash(display_name: String) -> Vector2:
 	for card in _amuleto_cards:

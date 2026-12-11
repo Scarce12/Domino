@@ -85,14 +85,14 @@ func _bot_turn(run: RunState, rs: RoundState) -> void:
 			best = typed
 	if best.is_empty():
 		var dead: Array[Tile] = []
-		for t in rs.hand:
+		var free_tiles := rs.playable_hand()
+		for t in free_tiles:
 			if not rs.can_play_tile(t) and dead.size() < RoundState.MAX_DISCARD:
 				dead.append(t)
-		if dead.is_empty():
-			dead.append(rs.hand[0])
-		if rs.discards_left > 0:
-			rs.discard(dead)
-		else:
+		if dead.is_empty() and not free_tiles.is_empty():
+			dead.append(free_tiles[0])
+		# Si no se puede descartar (sin descartes, o todo con candado), pasa
+		if rs.discards_left <= 0 or dead.is_empty() or not rs.discard(dead):
 			rs.pass_turn()
 		return
 	var result := run.play(best)

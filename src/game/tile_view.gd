@@ -41,6 +41,11 @@ var fly_offset := Vector2.ZERO:
 		fly_offset = value
 		queue_redraw()
 
+## Boca abajo (El Mago): se ve el dorso y no se sabe qué ficha es.
+var face_down := false
+## Con candado (El Escribano).
+var locked := false
+var _lock_icon: TextureRect
 var _hover := false
 var _lift := 0.0
 var _phase := 0.0
@@ -83,6 +88,13 @@ func _on_enter() -> void:
 
 
 func _make_custom_tooltip(_for_text: String) -> Object:
+	if face_down or locked:
+		var box := VBoxContainer.new()
+		if face_down:
+			box.add_child(UI.label("Boca abajo: no sabés qué ficha es.", UI.SMALL, Pal.CHALK))
+		if locked:
+			box.add_child(UI.label("Con candado: este turno no se juega ni se descarta.", UI.SMALL, Pal.GOLD))
+		return box
 	var names := {
 		Tile.Enhancement.GOLD: ["Dorada", "+$3 al jugarla", Pal.GOLD],
 		Tile.Enhancement.GLASS: ["Cristal", "x1.5 Mult", Pal.CHIPS_LIGHT],
@@ -99,24 +111,64 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 
 
 var _touch := {}
+## Se puede arrastrar (fichas de la mano). Un arrastre empieza al mover el puntero unos píxeles
+## con el botón apretado; si no se mueve, el clic izquierdo cuenta al soltar.
+var draggable := false
+var _press_pos := Vector2.ZERO
+var _pressing := false
+var _dragging := false
+
+signal drag_started(view: TileView)
+signal drag_ended(view: TileView, global_pos: Vector2)
+
+const DRAG_START := 7.0
 
 
 func _gui_input(event: InputEvent) -> void:
-	if Touch.ENABLED and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var b := Touch.on_input(_touch, event)
-		if b >= 0:
-			clicked.emit(self, b)
+	if event is InputEventMouseMotion and _pressing and draggable and not _dragging:
+		if event.global_position.distance_to(_press_pos) > DRAG_START:
+			_dragging = true
+			_touch["t"] = -1.0  # ya no es un toque largo
+			drag_started.emit(self)
 		accept_event()
 		return
-	if event is InputEventMouseButton and event.pressed:
+	if not (event is InputEventMouseButton):
+		return
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_pressing = true
+			_press_pos = event.global_position
+			if Touch.ENABLED:
+				Touch.on_input(_touch, event)
+			elif not draggable:
+				clicked.emit(self, MOUSE_BUTTON_LEFT)
+		else:
+			_pressing = false
+			if _dragging:
+				_dragging = false
+				drag_ended.emit(self, event.global_position)
+			elif Touch.ENABLED:
+				var b := Touch.on_input(_touch, event)
+				if b >= 0:
+					clicked.emit(self, b)
+			elif draggable:
+				clicked.emit(self, MOUSE_BUTTON_LEFT)
+		accept_event()
+		return
+	if event.pressed and not Touch.ENABLED:
 		clicked.emit(self, event.button_index)
 		accept_event()
+
+
+func is_dragging() -> bool:
+	return _dragging
 
 
 func _process(delta: float) -> void:
 	if Touch.ENABLED:
 		var lb := Touch.on_process(_touch, delta)
 		if lb >= 0:
+			_pressing = false  # fue un toque largo (marcar): ya no se arrastra
 			clicked.emit(self, lb)
 	if face == null:
 		return
@@ -130,6 +182,8 @@ func _process(delta: float) -> void:
 	if bob:
 		bob_y = sin(Time.get_ticks_msec() / 1000.0 * 1.8 + _phase) * 1.2
 	face.position = (Vector2(0, _lift + bob_y) + fly_offset).round()
+	if _lock_icon:
+		_lock_icon.position = Vector2((size.x - 11) / 2.0, size.y / 2.0 - 6).round() + face.position
 	var rot_target := 0.0
 	if _hover and interactive:
 		rot_target = sin(Time.get_ticks_msec() / 1000.0 * 5.0 + _phase) * 0.035
@@ -157,7 +211,7 @@ func _draw() -> void:
 
 func _update_tint() -> void:
 	if face:
-		face.self_modulate = Color.WHITE if playable else Color(0.55, 0.55, 0.6)
+		face.self_modulate = Color.WHITE if playable and not locked else Color(0.55, 0.55, 0.6)
 
 
 ## Destello blanco y rebote (al puntuar).
@@ -167,6 +221,44 @@ func blink() -> void:
 	tw.tween_method(func(v: float): _mat.set_shader_parameter("flash", v), 1.0, 0.0, Settings.t(0.3))
 	face.scale = Vector2(1.25, 1.25)
 	create_tween().tween_property(face, "scale", Vector2.ONE, Settings.t(0.22)).set_trans(Tween.TRANS_BACK)
+
+
+func set_face_down(value: bool) -> void:
+	face_down = value
+	face.texture = PixelArt.tile_back(horizontal) if value else PixelArt.tile(first_value, second_value, tile.enhancement, horizontal)
+	_mat.set_shader_parameter("effect", 0 if value else EFFECTS.get(tile.enhancement, 0))
+
+
+## Se da vuelta con una animación (se achica de costado, cambia la cara y vuelve).
+func flip_to(down: bool, delay: float = 0.0) -> void:
+	var tw := create_tween()
+	tw.tween_interval(Settings.t(delay))
+	tw.tween_property(face, "scale:x", 0.0, Settings.t(0.09))
+	tw.tween_callback(func():
+		set_face_down(down)
+		Sfx.play("pick", 0.7))
+	tw.tween_property(face, "scale:x", 1.0, Settings.t(0.09))
+
+
+func set_locked(value: bool, animate: bool = false) -> void:
+	locked = value
+	if value and _lock_icon == null:
+		_lock_icon = TextureRect.new()
+		_lock_icon.texture = PixelArt.padlock()
+		_lock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lock_icon.position = Vector2((size.x - 11) / 2.0, size.y / 2.0 - 6).round()
+		_lock_icon.pivot_offset = Vector2(5.5, 6.5)
+		add_child(_lock_icon)
+		if animate:
+			_lock_icon.scale = Vector2(2.5, 2.5)
+			_lock_icon.modulate.a = 0.0
+			var tw := create_tween().set_parallel(true)
+			tw.tween_property(_lock_icon, "scale", Vector2.ONE, Settings.t(0.22)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(_lock_icon, "modulate:a", 1.0, Settings.t(0.1))
+	elif not value and _lock_icon:
+		_lock_icon.queue_free()
+		_lock_icon = null
+	_update_tint()
 
 
 func set_debuffed(value: bool) -> void:

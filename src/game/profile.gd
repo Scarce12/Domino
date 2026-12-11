@@ -15,7 +15,11 @@ var achievements: Array = []
 ## Juegos que ya se anunciaron como desbloqueados.
 var announced: Array = ["clasico"]
 var tips_seen: Array = []
-var tips_forced := false  ## la persona pidió volver a ver los consejos
+## Solo para herramientas (capturas): fuerza los consejos durante esta sesión. No se guarda.
+var tips_forced := false
+## Estadísticas en el momento en que se pidió volver a ver los consejos: las ayudas vuelven
+## a aparecer y se apagan solas otra vez después de jugar un poco.
+var help_base := {}
 var last_juego := "clasico"
 var last_apuesta := 1
 ## Para que las herramientas puedan jugar sin tocar el perfil real.
@@ -48,15 +52,28 @@ func load_profile() -> void:
 	achievements = data.get("achievements", [])
 	announced = data.get("announced", announced)
 	tips_seen = data.get("tips_seen", tips_seen)
-	tips_forced = bool(data.get("tips_forced", false))
+	# (Los perfiles viejos guardaban "tips_forced", que dejaba las ayudas prendidas para siempre: se ignora.)
+	help_base = data.get("help_base", {})
 	last_juego = str(data.get("last_juego", "clasico"))
 	last_apuesta = int(data.get("last_apuesta", 1))
 
 
 ## Las ayudas fijas de la pantalla (mesa vacía, controles) se muestran solo al principio:
-## hasta 25 jugadas o 4 rondas ganadas, o si se pidió volver a ver los consejos.
+## hasta 25 jugadas o 4 rondas ganadas (contadas desde que se pidió volver a ver los consejos).
 func show_help() -> bool:
-	return tips_forced or (int(stats.get("plays", 0)) < 25 and int(stats.get("rounds_won", 0)) < 4)
+	return tips_forced or (_since("plays") < 25 and _since("rounds_won") < 4)
+
+
+## Cuánto creció una estadística desde que se reiniciaron las ayudas.
+func _since(stat: String) -> int:
+	return int(stats.get(stat, 0)) - int(help_base.get(stat, 0))
+
+
+## Vuelve a mostrar consejos y ayudas, que se apagan solos otra vez al jugar un poco.
+func reset_help() -> void:
+	tips_seen.clear()
+	help_base = {"plays": int(stats.get("plays", 0)), "rounds_won": int(stats.get("rounds_won", 0)),
+			"runs": int(stats.get("runs", 0))}
 
 
 func save_profile() -> void:
@@ -65,7 +82,7 @@ func save_profile() -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"stats": stats, "won_apuesta": won_apuesta, "capos_beaten": capos_beaten,
-				"achievements": achievements, "announced": announced, "tips_seen": tips_seen, "tips_forced": tips_forced, "last_juego": last_juego,
+				"achievements": achievements, "announced": announced, "tips_seen": tips_seen, "help_base": help_base, "last_juego": last_juego,
 				"last_apuesta": last_apuesta}, "\t"))
 
 

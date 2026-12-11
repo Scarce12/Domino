@@ -1323,6 +1323,68 @@ static func _draw3(id: String, img: Image) -> bool:
 			_hat(img, Color("3a3a2a"), Pal.INK)
 			_rect(img, 7, 15, 10, 3, Pal.INK)
 			_text(img, 18, 17, "$", Pal.GOLD)
+		# ---- Capos que meten mano
+		"el_carterista":
+			_face(img, Pal.WOOD_BLACK)
+			_rect(img, 6, 10, 12, 3, Pal.INK)  # antifaz
+			_px(img, 9, 11, Pal.WHITE)
+			_px(img, 14, 11, Pal.WHITE)
+			_rect(img, 10, 16, 4, 1, Color("7a3b2a"))
+			_rect(img, 16, 17, 6, 4, SKIN)  # mano robando
+			_rect(img, 17, 16, 1, 1, SKIN)
+			_rect(img, 19, 16, 1, 1, SKIN)
+			_rect(img, 18, 21, 5, 3, Pal.IVORY)
+			_px(img, 20, 22, Pal.MULT)
+		"el_barajador":
+			_face(img, Color("8a4a2a"))
+			_rect(img, 6, 21, 12, 3, Color("6a2a4a"))
+			_mouth(img)
+			_px(img, 10, 16, Pal.WHITE)
+			_rect(img, 1, 13, 5, 8, Pal.IVORY)
+			_rect(img, 18, 13, 5, 8, Pal.IVORY)
+			_px(img, 3, 15, Pal.CHIPS)
+			_px(img, 3, 18, Pal.MULT)
+			_px(img, 20, 16, Pal.MULT)
+			_line(img, 6, 12, 17, 12, Color(Pal.GOLD_LIGHT, 1.0))
+		"el_ilusionista":
+			_face(img, Pal.WHITE)
+			_rect(img, 7, 0, 10, 6, Pal.INK.lightened(0.15))  # galera
+			_rect(img, 4, 6, 16, 2, Pal.INK.lightened(0.15))
+			_rect(img, 7, 4, 10, 1, Pal.MULT_DARK)
+			_rect(img, 9, 15, 6, 1, Pal.INK)  # bigote
+			_px(img, 8, 16, Pal.INK)
+			_px(img, 15, 16, Pal.INK)
+			_line(img, 18, 22, 23, 14, Pal.INK)  # varita
+			_px(img, 23, 13, Pal.WHITE)
+			_px(img, 22, 12, Pal.GOLD_LIGHT)
+		"el_escribano":
+			_face(img, Pal.GRAY)
+			_ring(img, 9, 12, 2, Pal.GOLD_DARK)
+			_ring(img, 14, 12, 2, Pal.GOLD_DARK)
+			_rect(img, 10, 16, 4, 1, Color("7a3b2a"))
+			_rect(img, 6, 21, 12, 3, Pal.INK.lightened(0.1))
+			_rect(img, 17, 16, 6, 5, Pal.GOLD)  # candado
+			_ring(img, 20, 15, 2, Pal.GRAY_LIGHT)
+			_px(img, 20, 18, Pal.INK)
+		"el_albanil":
+			_face(img)
+			_rect(img, 6, 3, 12, 5, Pal.GOLD)  # casco
+			_rect(img, 4, 7, 16, 1, Pal.GOLD_DARK)
+			_rect(img, 11, 3, 2, 4, Pal.GOLD_LIGHT)
+			_mouth(img)
+			_rect(img, 6, 21, 12, 3, Pal.ORANGE)
+			_rect(img, 17, 17, 6, 4, Pal.MULT_DARK)  # ladrillo
+			_rect(img, 17, 18, 6, 1, Pal.MULT_LIGHT)
+		"el_barrendero":
+			_face(img, Pal.GRAY_DARK)
+			_rect(img, 6, 4, 12, 3, Pal.CHIPS_DARK)  # gorra
+			_rect(img, 12, 7, 8, 1, Pal.CHIPS_DARK)
+			_mouth(img)
+			_rect(img, 6, 21, 12, 3, Pal.ORANGE)
+			_line(img, 20, 3, 20, 17, Pal.WOOD)  # escoba
+			_rect(img, 17, 17, 7, 5, Color("d8b04a"))
+			for x in range(17, 24, 2):
+				_px(img, x, 22, Color("a8803a"))
 		_:
 			return false
 	return true

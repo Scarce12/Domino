@@ -158,6 +158,64 @@ func _bg_intensity(value: float) -> void:
 func _show_title() -> void:
 	_bg_intensity(1.4)
 	Sfx.play_music("menu")
+	var menu := _title_menu()
+	if not Settings.title_classic:
+		_logo_letters.clear()
+		_set_screen(TitleScreen.new().setup(menu))
+		return
+	_show_title_classic(menu)
+
+
+## Botones del menú principal (los usan las dos pantallas de inicio).
+func _title_menu() -> VBoxContainer:
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 4)
+	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var saved := SaveGame.load_run()
+	if not saved.is_empty():
+		var cont := UI.button(Lang.t("Continuar (mesa %d)") % saved["run"].mesa, Pal.CHIPS)
+		cont.custom_minimum_size = Vector2(170, 26)
+		cont.pressed.connect(func(): _continue_run(saved))
+		menu.add_child(cont)
+	var play := UI.button("Nueva partida", Pal.ORANGE)
+	play.custom_minimum_size = Vector2(170, 26)
+	play.pressed.connect(_show_new_run)
+	menu.add_child(play)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	menu.add_child(row)
+	var logros := UI.button(Lang.t("Logros (%d/%d)") % [Profile.achievements.size(), Logros.DEFS.size()], Pal.GRAY_DARK)
+	logros.pressed.connect(_show_achievements)
+	logros.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(logros)
+	var album := UI.button("Colección", Pal.GRAY_DARK)
+	album.pressed.connect(_show_collection.bind(0))
+	album.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(album)
+	var options := UI.button("Opciones", Pal.GRAY_DARK)
+	options.pressed.connect(_show_options)
+	menu.add_child(options)
+	var credits := UI.button("Créditos", Pal.GRAY_DARK)
+	credits.pressed.connect(_show_credits)
+	menu.add_child(credits)
+	var quit := UI.button("Salir", Pal.GRAY_DARK)
+	quit.pressed.connect(func(): get_tree().quit())
+	menu.add_child(quit)
+	if not Input.get_connected_joypads().is_empty():
+		var pad := UI.label("Mando: stick mueve - A elige - X marca - Y juega - B vuelve", UI.SMALL,
+				Pal.CHALK_DIM, HORIZONTAL_ALIGNMENT_CENTER)
+		pad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		menu.add_child(pad)
+	if Demo.ENABLED:
+		var demo := UI.label("DEMO - el juego completo tiene 8 mesas", UI.SMALL, Pal.NEON_PINK,
+				HORIZONTAL_ALIGNMENT_CENTER)
+		demo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		menu.add_child(demo)
+	return menu
+
+
+## Pantalla de inicio anterior (Opciones > Inicio clásico).
+func _show_title_classic(menu: VBoxContainer) -> void:
 	var screen := Control.new()
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -195,46 +253,7 @@ func _show_title() -> void:
 	v.add_child(UI.label("dominó, apuestas y humo - un roguelite de fichas", UI.SMALL, Pal.CHALK_DIM,
 			HORIZONTAL_ALIGNMENT_CENTER))
 
-	var menu := VBoxContainer.new()
-	menu.add_theme_constant_override("separation", 4)
-	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(menu)
-	var saved := SaveGame.load_run()
-	if not saved.is_empty():
-		var cont := UI.button(Lang.t("Continuar (mesa %d)") % saved["run"].mesa, Pal.CHIPS)
-		cont.custom_minimum_size = Vector2(170, 26)
-		cont.pressed.connect(func(): _continue_run(saved))
-		menu.add_child(cont)
-	var play := UI.button("Nueva partida", Pal.ORANGE)
-	play.custom_minimum_size = Vector2(170, 26)
-	play.pressed.connect(_show_new_run)
-	menu.add_child(play)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	menu.add_child(row)
-	var logros := UI.button(Lang.t("Logros (%d/%d)") % [Profile.achievements.size(), Logros.DEFS.size()], Pal.GRAY_DARK)
-	logros.pressed.connect(_show_achievements)
-	logros.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(logros)
-	var album := UI.button("Colección", Pal.GRAY_DARK)
-	album.pressed.connect(_show_collection.bind(0))
-	album.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(album)
-	var options := UI.button("Opciones", Pal.GRAY_DARK)
-	options.pressed.connect(_show_options)
-	menu.add_child(options)
-	var credits := UI.button("Créditos", Pal.GRAY_DARK)
-	credits.pressed.connect(_show_credits)
-	menu.add_child(credits)
-	var quit := UI.button("Salir", Pal.GRAY_DARK)
-	quit.pressed.connect(func(): get_tree().quit())
-	menu.add_child(quit)
-	if not Input.get_connected_joypads().is_empty():
-		v.add_child(UI.label("Mando: stick mueve - A elige - X marca - Y juega - B vuelve", UI.SMALL,
-				Pal.CHALK_DIM, HORIZONTAL_ALIGNMENT_CENTER))
-	if Demo.ENABLED:
-		v.add_child(UI.label("DEMO - el juego completo tiene 8 mesas", UI.SMALL, Pal.NEON_PINK,
-				HORIZONTAL_ALIGNMENT_CENTER))
 
 	var foot := UI.label("v%s" % ProjectSettings.get_setting("application/config/version", "0.3"), UI.SMALL, Color(Pal.CHALK, 0.3), HORIZONTAL_ALIGNMENT_RIGHT)
 	foot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -972,12 +991,20 @@ func _show_options() -> void:
 	_slider(v, "Volumen general", Settings.master_volume, func(x): Settings.master_volume = x)
 	_slider(v, "Música", Settings.music_volume, func(x): Settings.music_volume = x)
 	_slider(v, "Efectos", Settings.sfx_volume, func(x): Settings.sfx_volume = x)
-	_toggle(v, "Filtro CRT", Settings.crt, func(x): Settings.crt = x)
-	_toggle(v, "Temblor de pantalla", Settings.screen_shake, func(x): Settings.screen_shake = x)
-	_toggle(v, "Pantalla completa", Settings.fullscreen, func(x): Settings.fullscreen = x)
-	_toggle(v, "Píxeles exactos", Settings.pixel_perfect, func(x): Settings.pixel_perfect = x)
-	_toggle(v, "Elegir semilla", Settings.seed_select, func(x): Settings.seed_select = x)
-	_toggle(v, "Tienda clásica", Settings.shop_classic, func(x): Settings.shop_classic = x)
+	# Interruptores en dos columnas para que entre todo en la pantalla
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 2)
+	v.add_child(grid)
+	_toggle(grid, "Filtro CRT", Settings.crt, func(x): Settings.crt = x)
+	_toggle(grid, "Temblor de pantalla", Settings.screen_shake, func(x): Settings.screen_shake = x)
+	_toggle(grid, "Pantalla completa", Settings.fullscreen, func(x): Settings.fullscreen = x)
+	_toggle(grid, "Píxeles exactos", Settings.pixel_perfect, func(x): Settings.pixel_perfect = x)
+	_toggle(grid, "Elegir semilla", Settings.seed_select, func(x): Settings.seed_select = x)
+	_toggle(grid, "Tienda clásica", Settings.shop_classic, func(x): Settings.shop_classic = x)
+	_toggle(grid, "Cartas clásicas", Settings.cards_classic, func(x): Settings.cards_classic = x)
+	_toggle(grid, "Inicio clásico", Settings.title_classic, func(x): Settings.title_classic = x)
 	var speed_row := HBoxContainer.new()
 	var sl := UI.label("Velocidad", UI.SMALL, Pal.CHALK)
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1011,8 +1038,7 @@ func _show_options() -> void:
 	var buttons := _buttons_row(v)
 	var tips := UI.button("Ver consejos otra vez", Pal.GRAY_DARK)
 	tips.pressed.connect(func():
-		Profile.tips_seen.clear()
-		Profile.tips_forced = true
+		Profile.reset_help()
 		Profile.save_profile()
 		tips.disabled = true
 		tips.text = Lang.t("Los consejos van a volver a aparecer."))
@@ -1046,8 +1072,9 @@ func _slider(v: VBoxContainer, text: String, value: float, setter: Callable) -> 
 	v.add_child(row)
 
 
-func _toggle(v: VBoxContainer, text: String, value: bool, setter: Callable) -> void:
+func _toggle(v: Container, text: String, value: bool, setter: Callable) -> void:
 	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(165, 0)
 	var l := UI.label(text, UI.SMALL, Pal.CHALK)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)

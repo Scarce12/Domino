@@ -38,7 +38,7 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 
 ## Fase 3 — Producción de contenido ✔ (lo que depende del código)
 
-- [x] 110 amuletos, 32 estampitas, 28 Capos, 12 pactos, 6 juegos iniciales, 8 apuestas, modo infinito
+- [x] 110 amuletos, 32 estampitas, 34 Capos (6 que te tocan las fichas), 12 pactos, 6 juegos iniciales, 8 apuestas, modo infinito
 - [x] Perfil con desbloqueos (juegos, apuestas y 31 amuletos por logros), 50 logros y pantalla de Colección
 - [x] Música: 4 temas (bar, menú, tienda en bossa, Capo en tango) con fundido entre pantallas
 - [x] Rebalanceo con el simulador: el bot gana ~10 %, mediana mesa 6
@@ -59,6 +59,10 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 - [x] Mando y Steam Deck: cursor virtual (stick, A, X, Y, B, LB/RB)
 - [x] Builds de Windows (juego y demo) con `tools/exportar.bat`
 - [x] Consejos para la primera partida (se pueden volver a ver desde Opciones), transición con tramado entre pantallas, logo animado y cartel de récord personal
+- [x] Cartas de tienda rediseñadas (amuletos, estampitas, tizas, sobres, pactos) con brillo que sigue al mouse; las anteriores quedan en Opciones > Cartas clásicas
+- [x] Pantalla de inicio nueva (logo de fichas que caen y se voltean en cadena, lámpara, "Capo de la noche"); la anterior en Opciones > Inicio clásico
+- [x] Los Capos hablan: ~20 frases cada uno (al azar, al jugar, jugadas grandes, ganar de una, cuando ganás y cuando perdés), con balbuceo de voz según el personaje y arrebatos tachados
+- [x] Fichas arrastrables a la mesa (además del clic) y animación de compra en la tienda
 - [ ] Balance fino con datos de playtesters reales
 - [ ] **(vos)** Probar en una Steam Deck real
 

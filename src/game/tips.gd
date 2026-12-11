@@ -18,7 +18,7 @@ const MAX_RUNS := 3
 
 static func pending(id: String) -> bool:
 	return TEXTS.has(id) and not Profile.tips_seen.has(id) \
-			and (Profile.tips_forced or int(Profile.stats.get("runs", 0)) < MAX_RUNS)
+			and (Profile.tips_forced or Profile._since("runs") < MAX_RUNS)
 
 
 ## Muestra el consejo `id` centrado horizontalmente en `at` (borde superior), dentro de `parent`.

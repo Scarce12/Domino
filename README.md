@@ -2,7 +2,7 @@
 
 Roguelite de construcción de mazo con fichas de dominó. Hecho en Godot 4.7.
 
-110 amuletos, 32 estampitas, 28 Capos, 12 pactos, 6 juegos iniciales, 8 apuestas, modo infinito y 50 logros.
+110 amuletos, 32 estampitas, 34 Capos (6 que te tocan las fichas), 12 pactos, 6 juegos iniciales, 8 apuestas, modo infinito y 50 logros.
 Español, inglés y portugués. Mouse o mando. Builds de Windows (juego y demo) con `tools\exportar.bat`.
 
 - Diseño: [docs/GDD.md](docs/GDD.md)

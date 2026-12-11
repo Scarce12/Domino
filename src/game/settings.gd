@@ -18,6 +18,10 @@ var seed_select := false
 var pixel_perfect := false
 ## Tienda con el diseño anterior (una sola fila de cartas).
 var shop_classic := false
+## Cartas (amuletos, estampitas, tizas, sobres, pactos) con el diseño anterior.
+var cards_classic := false
+## Pantalla de inicio con el diseño anterior.
+var title_classic := false
 ## "auto" (idioma del sistema) o uno de Lang.LOCALES.
 var language := "auto"
 
@@ -42,6 +46,8 @@ func load_settings() -> void:
 	seed_select = cfg.get_value("game", "seed_select", seed_select)
 	pixel_perfect = cfg.get_value("video", "pixel_perfect", pixel_perfect)
 	shop_classic = cfg.get_value("game", "shop_classic", shop_classic)
+	cards_classic = cfg.get_value("video", "cards_classic", cards_classic)
+	title_classic = cfg.get_value("video", "title_classic", title_classic)
 
 
 func save_settings() -> void:
@@ -57,11 +63,14 @@ func save_settings() -> void:
 	cfg.set_value("game", "seed_select", seed_select)
 	cfg.set_value("video", "pixel_perfect", pixel_perfect)
 	cfg.set_value("game", "shop_classic", shop_classic)
+	cfg.set_value("video", "cards_classic", cards_classic)
+	cfg.set_value("video", "title_classic", title_classic)
 	cfg.save(PATH)
 
 
 func apply() -> void:
 	Sfx.set_volumes(master_volume, music_volume, sfx_volume)
+	PixelArt.classic_cards = cards_classic
 	TranslationServer.set_locale(Lang.resolve(language))
 	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED

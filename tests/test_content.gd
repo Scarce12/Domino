@@ -214,3 +214,86 @@ func test_guardar_y_cargar() -> void:
 	assert_eq(loaded.capo_ids, run.capo_ids)
 	# Misma mano al empezar la ronda: el RNG quedó en el mismo estado.
 	assert_eq(str(loaded.start_round().hand), str(run.start_round().hand))
+
+
+# ---------------------------------------------------------------- Capos que meten mano
+
+func _capo_round(capo_id: String) -> RoundState:
+	return RoundState.new(Pozo.standard_set(), RunRng.new("manos").stream("pozo"), 99999, {}, [],
+			Catalog.create_capo(capo_id))
+
+
+func test_carterista_roba_la_mas_alta() -> void:
+	var rs := _capo_round("el_carterista")
+	var stolen: Tile = rs.capo_action["tiles"][0]
+	assert_true(not rs.hand.has(stolen))
+	assert_eq(rs.hand.size(), RoundState.HAND_SIZE)
+	assert_eq(rs.pozo.tiles[0], stolen)  # quedó en el fondo del pozo
+
+
+func test_barajador_cambia_dos() -> void:
+	var rs := _capo_round("el_barajador")
+	assert_eq(rs.capo_action["tiles"].size(), 2)
+	assert_eq(rs.hand.size(), RoundState.HAND_SIZE)
+	for t in rs.capo_action["tiles"]:
+		assert_true(not rs.hand.has(t))
+
+
+func test_ilusionista_da_vuelta_dos() -> void:
+	var rs := _capo_round("el_ilusionista")
+	assert_eq(rs.face_down.size(), 2)
+	# Se pueden jugar igual: al jugarlas dejan de estar boca abajo
+	var t: Tile = rs.face_down[0]
+	rs.play(_single(t))
+	assert_true(not rs.face_down.has(t))
+
+
+func test_escribano_traba_dos() -> void:
+	var rs := _capo_round("el_escribano")
+	assert_eq(rs.locked.size(), 2)
+	var t: Tile = rs.locked[0]
+	assert_true(not rs.preview(_single(t)).valid)
+	assert_true(not rs.discard([t]))
+	for m in rs.legal_moves():
+		for p in m:
+			assert_true(not rs.locked.has(p.tile))
+
+
+func test_albanil_pone_ficha_en_la_mesa() -> void:
+	var rs := _capo_round("el_albanil")
+	assert_eq(rs.chain.size(), 1)  # abre la mesa
+	var before := rs.chain.size()
+	rs.capo_turn()
+	assert_eq(rs.chain.size(), before + 1)
+
+
+func test_barrendero_saca_una_punta() -> void:
+	var rs := _round_with([], "el_barrendero")
+	rs.chain.place(Tile.new(1, 2), R)
+	rs.chain.place(Tile.new(2, 3), R)
+	rs.chain.place(Tile.new(3, 4), R)
+	rs.capo_turn()
+	assert_eq(rs.chain.size(), 2)
+	assert_true(rs.chain.left_end == 2 or rs.chain.right_end == 3)
+
+
+func test_chain_saca_puntas() -> void:
+	var c := Chain.new()
+	c.place(Tile.new(1, 2), R)
+	c.place(Tile.new(2, 5), R)
+	c.place(Tile.new(0, 1), L)
+	var t := c.remove_end(R)
+	assert_eq(t.b, 5)
+	assert_eq(c.right_end, 2)
+	c.remove_end(L)
+	assert_eq(c.left_end, 1)
+	c.remove_end(L)
+	assert_true(c.is_empty())
+
+
+func test_todos_los_capos_tienen_frases() -> void:
+	for id in Catalog.capo_ids():
+		assert_true(CapoFrases.has_capo(id), id)
+		for moment in ["intro", "azar", "jugada", "grande", "de_una", "habilidad", "gana", "pierde"]:
+			var raw: Array = CapoFrases.lines(id, moment)
+			assert_true(raw.size() > 0, "%s sin %s" % [id, moment])

@@ -277,6 +277,11 @@ func _on_buy(i: int) -> void:
 		return
 	var offer: Dictionary = shop.offers[i]
 	var slot_pos: Vector2 = _slots[i].get_global_rect().get_center()
+	var bought: CardView = null
+	for c in _slots[i].find_children("*", "CardView", true, false):
+		bought = c
+	var from_rect := bought.face.get_global_rect() if bought else Rect2(slot_pos, Vector2.ZERO)
+	var tex: Texture2D = bought.face.texture if bought else null
 	var choices := shop.buy(i)
 	Profile.check_run(run)
 	Sfx.play("buy")
@@ -290,8 +295,60 @@ func _on_buy(i: int) -> void:
 		"estampita":
 			_msg(Lang.t("Guardaste %s. Usala durante una ronda.") % Estampitas.display_name(offer["id"]))
 	_refresh()
+	if tex and offer["kind"] in ["amuleto", "estampita"]:
+		_fly_to_bar(tex, from_rect, card_bar.last_card(offer["kind"] == "estampita"))
+	elif tex and offer["kind"] == "tiza":
+		_chalk_away(tex, from_rect)
 	if offer["kind"] == "sobre":
 		_open_pack(offer["id"], choices)
+
+
+## La carta comprada vuela del mostrador a su lugar en la barra, girando, y ahí destella.
+func _fly_to_bar(tex: Texture2D, from_rect: Rect2, dest: CardView) -> void:
+	if dest == null:
+		return
+	dest.face.modulate.a = 0.0
+	var g := TextureRect.new()
+	g.texture = tex
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.stretch_mode = TextureRect.STRETCH_SCALE
+	fx_layer.add_child(g)
+	g.global_position = from_rect.position
+	g.size = from_rect.size
+	g.pivot_offset = g.size / 2.0
+	var to := dest.get_global_rect()
+	var tw := g.create_tween().set_parallel(true)
+	var d := Settings.t(0.42)
+	tw.tween_property(g, "global_position", to.position, d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(g, "size", tex.get_size(), d)
+	tw.tween_property(g, "pivot_offset", tex.get_size() / 2.0, d)
+	tw.tween_property(g, "rotation", TAU, d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_callback(func():
+		g.queue_free()
+		if is_instance_valid(dest):
+			dest.face.modulate.a = 1.0
+			dest.trigger()
+			Fx.burst(fx_layer, to.get_center(), Pal.GOLD_LIGHT, 10, 60)
+			Sfx.play("clack", 1.3, -6.0))
+
+
+## La tiza se usa al toque: la carta sube y se deshace en polvo de tiza.
+func _chalk_away(tex: Texture2D, from_rect: Rect2) -> void:
+	var g := TextureRect.new()
+	g.texture = tex
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.stretch_mode = TextureRect.STRETCH_SCALE
+	fx_layer.add_child(g)
+	g.global_position = from_rect.position
+	g.size = from_rect.size
+	var tw := g.create_tween().set_parallel(true)
+	tw.tween_property(g, "global_position:y", from_rect.position.y - 30, Settings.t(0.4)).set_ease(Tween.EASE_OUT)
+	tw.tween_property(g, "modulate:a", 0.0, Settings.t(0.4)).set_delay(Settings.t(0.1))
+	tw.chain().tween_callback(g.queue_free)
+	for k in 3:
+		Fx.burst(fx_layer, from_rect.get_center() + Vector2(randf_range(-20, 20), randf_range(-30, 10)), Pal.CHALK, 10, 50)
 
 
 func _on_reroll() -> void:

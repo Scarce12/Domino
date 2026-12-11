@@ -193,13 +193,21 @@ func _process(delta: float) -> void:
 			pressed.emit(self, lb)
 	if face == null:
 		return
-	var target := -3.0 if (_hover and hover_enabled) else 0.0
+	var target := (-3.0 if PixelArt.classic_cards else -5.0) if (_hover and hover_enabled) else 0.0
 	_lift = lerpf(_lift, target, 1.0 - exp(-delta * 14.0))
 	var sway := 0.0
 	if idle:
 		sway = sin(Time.get_ticks_msec() / 1000.0 * 1.3 + _phase) * 0.02
 	if _hover and hover_enabled:
-		sway += sin(Time.get_ticks_msec() / 1000.0 * 6.0) * 0.03
+		if PixelArt.classic_cards:
+			sway += sin(Time.get_ticks_msec() / 1000.0 * 6.0) * 0.03
+		else:
+			# La carta se inclina hacia el mouse y un reflejo la recorre
+			var mx := clampf(get_local_mouse_position().x / maxf(size.x, 1.0), 0.0, 1.0)
+			sway += (mx - 0.5) * 0.09
+			_mat.set_shader_parameter("light", 1.15 - mx * 1.3)
+	elif not PixelArt.classic_cards:
+		_mat.set_shader_parameter("light", -1.0)
 	face.rotation = lerpf(face.rotation, sway, 1.0 - exp(-delta * 8.0))
 	face.position = Vector2(0, _lift).round() + (face.size * (_art_scale - 1)) / 2.0
 	queue_redraw()

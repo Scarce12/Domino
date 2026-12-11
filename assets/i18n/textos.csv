@@ -134,7 +134,6 @@ Sube 1 nivel la última jugada que hiciste en esta ronda.,Levels up the last pla
 Hasta 3 fichas marcadas vuelven al pozo y robás otras (no gasta descarte).,Up to 3 marked tiles go back to the boneyard and you draw new ones (no discard used).,Até 3 peças marcadas voltam ao monte e você compra outras (não gasta descarte).
 Tu próxima jugada en esta ronda vale x2 Mult.,Your next play this round is worth x2 Mult.,Sua próxima jogada nesta rodada vale x2 Mult.
 Destruye 1 ficha marcada y te da $6.,Destroys 1 marked tile and gives you $6.,Destrói 1 peça marcada e te dá $6.
-Marcá %d ficha%s con clic derecho primero.,Mark %d tile%s with right-click first.,Marque %d peça%s com o botão direito primeiro.
 Esta estampita acepta 1 sola ficha marcada.,This holy card takes only 1 marked tile.,Este santinho aceita só 1 peça marcada.
 Esta estampita acepta hasta %d fichas marcadas.,This holy card takes up to %d marked tiles.,Este santinho aceita até %d peças marcadas.
 Esta estampita se usa durante una ronda.,This holy card is used during a round.,Este santinho é usado durante uma rodada.
@@ -352,6 +351,20 @@ Automático,Automatic,Automático
 Mando: stick mueve - A elige - X marca - Y juega - B vuelve,Gamepad: stick moves - A picks - X marks - Y plays - B back,Controle: analógico move - A escolhe - X marca - Y joga - B volta
 Créditos,Credits,Créditos
 CONSEJO,TIP,DICA
+%s: esa ficha tiene candado este turno.,%s: that tile is padlocked this turn.,%s: essa peça está com cadeado neste turno.
+Antes de cada turno barre de la mesa la ficha de una punta.,"Before each turn, sweeps the tile at one end off the table.","Antes de cada turno, varre da mesa a peça de uma ponta."
+Antes de cada turno da vuelta 2 fichas de tu mano: no ves sus números hasta jugarlas.,"Before each turn, flips 2 tiles in your hand face down: you can't see their numbers until you play them.","Antes de cada turno, vira 2 peças da sua mão para baixo: você não vê os números até jogá-las."
+Antes de cada turno le pone candado a 2 fichas de tu mano: ese turno no se pueden jugar ni descartar.,"Before each turn, padlocks 2 tiles in your hand: they can't be played or discarded that turn.","Antes de cada turno, põe cadeado em 2 peças da sua mão: nesse turno não podem ser jogadas nem descartadas."
+Antes de cada turno pone una ficha suya en una punta de la mesa (y cambia el número que hay que seguir).,"Before each turn, lays one of his own tiles on an end of the table (changing the number you have to match).","Antes de cada turno, coloca uma peça dele numa ponta da mesa (e muda o número que você precisa seguir)."
+Antes de cada turno te cambia 2 fichas de la mano por otras del pozo.,"Before each turn, swaps 2 tiles in your hand for others from the pile.","Antes de cada turno, troca 2 peças da sua mão por outras do monte."
+Antes de cada turno te roba la ficha más alta de la mano (robás otra del pozo).,"Before each turn, steals the highest tile in your hand (you draw another from the pile).","Antes de cada turno, rouba a peça mais alta da sua mão (você compra outra do monte)."
+Boca abajo: no sabés qué ficha es.,Face down: you don't know which tile it is.,Para baixo: você não sabe que peça é.
+Capo de la noche,Tonight's Capo,Capo da noite
+Cartas clásicas,Classic cards,Cartas clássicas
+Con candado: este turno no se juega ni se descarta.,Padlocked: can't be played or discarded this turn.,Com cadeado: neste turno não se joga nem se descarta.
+Esa ficha no encaja (estaba boca abajo).,That tile doesn't fit (it was face down).,Essa peça não encaixa (estava virada para baixo).
+Inicio clásico,Classic title screen,Tela inicial clássica
+¿En qué extremo?,Which end?,Em qual ponta?
 Tocá: elegir ficha - Mantené apretada: marcar para descartar,Tap: pick a tile - Hold: mark to discard,Toque: escolher peça - Segure: marcar para descartar
 Tocá: jugar - Mantené: marcar - Atrás: menú,Tap: play - Hold: mark - Back: menu,Toque: jogar - Segure: marcar - Voltar: menu
 Esta estampita se usa durante una ronda (mantenela apretada: vender por $1).,This holy card is used during a round (hold it: sell for $1).,Este santinho é usado durante uma rodada (segure: vender por $1).

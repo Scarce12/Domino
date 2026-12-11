@@ -6,6 +6,9 @@ const SOUNDS := [
 	"estampita", "hover", "lose", "money", "mult", "pack", "pick", "shuffle", "total", "unpick", "win", "xmult",
 ]
 const POOL_SIZE := 12
+## Sílabas de balbuceo de los Capos (tools/gen_voices.py): voz_<timbre>_<vocal>.
+const VOICE_TIMBRES := ["voz", "zumbido", "susurro"]
+const VOICE_VOWELS := ["a", "e", "i", "o", "u", "m"]
 
 var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
@@ -26,6 +29,11 @@ func _ready() -> void:
 		var path := "res://assets/sfx/%s.wav" % name
 		if ResourceLoader.exists(path):
 			_streams[name] = load(path)
+	for timbre in VOICE_TIMBRES:
+		for v in VOICE_VOWELS:
+			var vpath := "res://assets/sfx/voz_%s_%s.wav" % [timbre, v]
+			if ResourceLoader.exists(vpath):
+				_streams["voz_%s_%s" % [timbre, v]] = load(vpath)
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -70,6 +78,13 @@ func play(name: String, pitch: float = 1.0, volume_db: float = 0.0, variation: f
 	p.pitch_scale = maxf(0.1, pitch * (1.0 + randf_range(-variation, variation)))
 	p.volume_db = volume_db
 	p.play()
+
+
+## Una sílaba de balbuceo (la voz "sin palabras" de los Capos). `vowel` vacío = al azar.
+func voice(timbre: String, pitch: float, vowel: String = "", volume_db: float = -4.0) -> void:
+	if vowel == "":
+		vowel = VOICE_VOWELS[randi_range(0, VOICE_VOWELS.size() - 2)]
+	play("voz_%s_%s" % [timbre, vowel], pitch, volume_db, 0.08)
 
 
 func _exit_tree() -> void:
