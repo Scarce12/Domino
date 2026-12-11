@@ -2,6 +2,8 @@
 
 Uso:  python tools/gen_audio.py
 Salida: assets/sfx/*.wav y assets/music/*.wav (16 bits). Todo es original y libre de licencias.
+Después de cambiar la música, pasarla a Ogg (es lo que usa el juego):
+  ffmpeg -i X_loop.wav -c:a libvorbis -q:a 5 X_loop.ogg
 """
 import os
 import wave

@@ -82,14 +82,13 @@ func _exit_tree() -> void:
 func play_music(track: String = "bar") -> void:
 	if track == _track and _music.playing:
 		return
-	var path := "res://assets/music/%s_loop.wav" % track
+	# Ogg en el juego (pesa la mitad, clave para el APK); el .wav es la fuente que genera tools/gen_audio.py
+	var path := "res://assets/music/%s_loop.ogg" % track
 	if not ResourceLoader.exists(path):
 		return
 	_track = track
-	var stream: AudioStreamWAV = load(path)
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_begin = 0
-	stream.loop_end = int(stream.get_length() * stream.mix_rate)
+	var stream: AudioStreamOggVorbis = load(path)
+	stream.loop = true
 	var old := _music
 	_music = _music_b if old == _music_a else _music_a
 	_music.stream = stream
