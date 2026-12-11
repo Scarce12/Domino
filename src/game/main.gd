@@ -29,8 +29,17 @@ func _ready() -> void:
 	_bg_material.set_shader_parameter("intensity", 1.0)
 	add_child(bg)
 
+	# El juego se diseña en 640x360. Con pantallas más anchas o más altas (celulares, Steam Deck)
+	# el fondo y el CRT llenan todo y el escenario queda centrado, sin bordes negros.
 	_stage = Control.new()
-	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.anchor_left = 0.5
+	_stage.anchor_right = 0.5
+	_stage.anchor_top = 0.5
+	_stage.anchor_bottom = 0.5
+	_stage.offset_left = -320
+	_stage.offset_right = 320
+	_stage.offset_top = -180
+	_stage.offset_bottom = 180
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
 
