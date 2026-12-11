@@ -8,6 +8,22 @@ const BIG := 32
 
 const FONT_PATH := "res://assets/fonts/monogram-extended.ttf"
 
+## Ancho útil del escenario. El juego se diseña en 640x360; en pantallas más anchas (celulares
+## 19.5:9 o 20:9, monitores ultrawide) la ronda, la tienda y el inicio se estiran hasta este ancho.
+static var W := 640.0
+
+
+## Botón chico para abrir la pausa (Seguir, Opciones, Salir al menú). Hace lo mismo que Esc.
+static func menu_button() -> Button:
+	var b := button("Menú", Pal.GRAY_DARK)
+	b.pressed.connect(func():
+		for pressed in [true, false]:
+			var ev := InputEventKey.new()
+			ev.keycode = KEY_ESCAPE
+			ev.pressed = pressed
+			Input.parse_input_event(ev))
+	return b
+
 
 static func font() -> Font:
 	return load(FONT_PATH)

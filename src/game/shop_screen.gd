@@ -7,7 +7,8 @@ signal done
 
 const LEFT_W := 150.0
 const RIGHT_X := 158.0
-const RIGHT_W := 478.0
+## Ancho del mostrador: crece en pantallas anchas (ver UI.W).
+var RIGHT_W: float = UI.W - 162.0
 const CARD_SCALE := 2
 
 var run: RunState
@@ -98,7 +99,12 @@ func _build() -> void:
 		_close_overlay()
 		_overlay = UI.jugadas_overlay(run.levels, _close_overlay)
 		add_child(_overlay))
-	v.add_child(btn_plays)
+	btn_plays.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	row.add_child(btn_plays)
+	row.add_child(UI.menu_button())
+	v.add_child(row)
 	btn_collection = UI.button("", Pal.WOOD)
 	btn_collection.pressed.connect(_show_collection)
 	v.add_child(btn_collection)
@@ -240,8 +246,9 @@ func _offer_slot(i: int) -> Control:
 			card.setup_estampita(offer["id"], CARD_SCALE)
 		"sobre":
 			card.setup_sobre(offer["id"], CARD_SCALE)
+	# En el celular tocar la carta muestra qué hace (TouchTip); se compra con el botón
 	card.pressed.connect(func(_c, b):
-		if b == MOUSE_BUTTON_LEFT:
+		if b == MOUSE_BUTTON_LEFT and not Touch.ENABLED:
 			_on_buy(i))
 	holder.add_child(card)
 	var name_label := UI.label(card.title.replace(Lang.t("Tiza: %s") % "", "").replace("Estampita del ", "").replace("Estampita de la ", "")

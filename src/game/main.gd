@@ -7,6 +7,12 @@ const CRT_SHADER := preload("res://assets/shaders/crt.gdshader")
 
 var run: RunState
 var _stage: Control
+## Dónde va el escenario cuando no tiembla (centrado, respetando el notch del celular).
+var _stage_base := Vector2.ZERO
+## Márgenes seguros a izquierda/derecha (notch o cámara del celular), en píxeles del juego.
+var _safe_left := 0.0
+var _safe_right := 0.0
+var _touch_tip: TouchTip
 const DISSOLVE := preload("res://assets/shaders/dissolve.gdshader")
 var _logo_letters: Array[Label] = []
 var _logo_time := 0.0
@@ -32,16 +38,13 @@ func _ready() -> void:
 	# El juego se diseña en 640x360. Con pantallas más anchas o más altas (celulares, Steam Deck)
 	# el fondo y el CRT llenan todo y el escenario queda centrado, sin bordes negros.
 	_stage = Control.new()
-	_stage.anchor_left = 0.5
-	_stage.anchor_right = 0.5
-	_stage.anchor_top = 0.5
-	_stage.anchor_bottom = 0.5
-	_stage.offset_left = -320
-	_stage.offset_right = 320
-	_stage.offset_top = -180
-	_stage.offset_bottom = 180
+	_stage.size = Vector2(640, 360)
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
+	get_viewport().size_changed.connect(_fit_stage)
+	_touch_tip = TouchTip.new()
+	add_child(_touch_tip)
+	_fit_stage()
 
 	var layer := CanvasLayer.new()
 	layer.layer = 100
@@ -95,10 +98,45 @@ func _process(delta: float) -> void:
 	if _shake_time > 0.0:
 		_shake_time -= delta
 		var s := _shake_strength * clampf(_shake_time / 0.25, 0.0, 1.0)
-		_stage.position = Vector2(randf_range(-s, s), randf_range(-s, s)).round()
+		_stage.position = _stage_base + Vector2(randf_range(-s, s), randf_range(-s, s)).round()
 		if _shake_time <= 0.0:
 			_shake_strength = 0.0
-			_stage.position = Vector2.ZERO
+			_stage.position = _stage_base
+
+
+## Calcula cuánto ancho hay (UI.W). La ronda, la tienda y el inicio usan todo ese ancho; las demás
+## pantallas siguen en 640 centradas.
+func _fit_stage() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	_safe_left = 0.0
+	_safe_right = 0.0
+	if Touch.ENABLED:
+		var safe := DisplayServer.get_display_safe_area()
+		var screen := DisplayServer.screen_get_size()
+		if screen.x > 0 and safe.size.x > 0:
+			var k := vs.x / float(screen.x)
+			_safe_left = floorf(safe.position.x * k)
+			_safe_right = floorf((screen.x - safe.end.x) * k)
+	var usable := vs.x - _safe_left - _safe_right
+	UI.W = clampf(floorf(usable / 2.0) * 2.0, 640.0, 860.0)
+	_set_stage_width(_is_wide(_screen))
+
+
+func _is_wide(node: Node) -> bool:
+	return node is RoundScreen or node is ShopScreen or node is TitleScreen
+
+
+func _set_stage_width(wide: bool) -> void:
+	var w := UI.W if wide else 640.0
+	# Una pantalla ya armada mantiene el ancho con el que se armó (si se cambia el tamaño de la
+	# ventana en plena ronda, queda centrada en vez de desarmarse)
+	if _screen and is_instance_valid(_screen) and _screen.has_meta("stage_w"):
+		w = _screen.get_meta("stage_w")
+	var vs := get_viewport().get_visible_rect().size
+	var x := _safe_left + (vs.x - _safe_left - _safe_right - w) / 2.0
+	_stage_base = Vector2(maxf(roundf(x), 0.0), roundf((vs.y - 360.0) / 2.0))
+	_stage.size = Vector2(w, 360)
+	_stage.position = _stage_base
 
 
 func _set_screen(node: Control) -> void:
@@ -108,6 +146,9 @@ func _set_screen(node: Control) -> void:
 		dissolved = _dissolve_snapshot()
 		_screen.queue_free()
 	_screen = node
+	_touch_tip.hide_tip()
+	node.set_meta("stage_w", UI.W if _is_wide(node) else 640.0)
+	_set_stage_width(_is_wide(node))
 	_stage.add_child(node)
 	if not dissolved:
 		# Primera pantalla (o sin ventana): fundido simple
@@ -915,7 +956,7 @@ func _toast_achievement(id: String) -> void:
 		col.add_child(UI.label(Lang.t("Nuevo amuleto: %s") % Lang.t(Catalog.create_amuleto(am_id).display_name),
 				UI.SMALL, Pal.CHIPS_LIGHT))
 	p.reset_size()
-	p.position = Vector2(640 - p.size.x - 6, -p.size.y - 4)
+	p.position = Vector2(get_viewport().get_visible_rect().size.x - p.size.x - 6, -p.size.y - 4)
 	Sfx.play("win", 1.4, -6.0)
 	var tw := p.create_tween()
 	tw.tween_property(p, "position:y", 6.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1026,7 +1067,7 @@ func _show_options() -> void:
 	var lang_name := func(c: String) -> String:
 		return Lang.t("Automático") if c == "auto" else Lang.LOCALE_NAMES[c]
 	var lang := UI.button(lang_name.call(Settings.language), Pal.GRAY_DARK)
-	lang.custom_minimum_size = Vector2(90, 0)
+	lang.custom_minimum_size = Vector2(120, 0)
 	lang.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	lang.pressed.connect(func():
 		Settings.language = choices[(choices.find(Settings.language) + 1) % choices.size()]

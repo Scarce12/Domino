@@ -71,7 +71,7 @@ func save_settings() -> void:
 func apply() -> void:
 	Sfx.set_volumes(master_volume, music_volume, sfx_volume)
 	PixelArt.classic_cards = cards_classic
-	TranslationServer.set_locale(Lang.resolve(language))
+	Lang.apply(language)
 	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:

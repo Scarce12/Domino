@@ -63,6 +63,9 @@ Ritmo estimado: 15–20 h semanales. Cada fase tiene una **puerta**: no se avanz
 - [x] Pantalla de inicio nueva (logo de fichas que caen y se voltean en cadena, lámpara, "Capo de la noche"); la anterior en Opciones > Inicio clásico
 - [x] Los Capos hablan: ~20 frases cada uno (al azar, al jugar, jugadas grandes, ganar de una, cuando ganás y cuando perdés), con balbuceo de voz según el personaje y arrebatos tachados
 - [x] Fichas arrastrables a la mesa (además del clic) y animación de compra en la tienda
+- [x] Pantallas anchas (celulares 19.5:9/20:9, ultrawide): la ronda, la tienda y el inicio usan todo el ancho; respeta el notch
+- [x] Celular: tocar una carta muestra qué hace; botón "Menú" en la ronda y la tienda
+- [x] Idioma "Español (neutro)": tuteo y sin lunfardo (tools/neutro_build.py); el rioplatense sigue de predeterminado
 - [ ] Balance fino con datos de playtesters reales
 - [ ] **(vos)** Probar en una Steam Deck real
 

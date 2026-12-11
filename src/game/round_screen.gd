@@ -12,7 +12,8 @@ signal round_finished(won: bool)
 
 const LEFT_W := 150.0
 const RIGHT_X := 158.0
-const RIGHT_W := 478.0
+## Ancho de la mesa: crece en pantallas anchas (ver UI.W).
+var RIGHT_W: float = UI.W - 162.0
 const TABLE_Y := 62.0
 const TABLE_H := 154.0
 const HAND_Y := 238.0
@@ -280,9 +281,14 @@ func _build_board() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(spacer)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
 	var btn_plays := UI.button("Ver jugadas", Pal.GRAY_DARK)
 	btn_plays.pressed.connect(_show_plays)
-	v.add_child(btn_plays)
+	btn_plays.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(btn_plays)
+	row.add_child(UI.menu_button())
+	v.add_child(row)
 	lbl_money = UI.label("", UI.BIG, Pal.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(lbl_money)
 	v.add_child(UI.label(Lang.t("Semilla %s") % run.seed_text, UI.SMALL, Color(Pal.CHALK, 0.3), HORIZONTAL_ALIGNMENT_CENTER))
@@ -1095,7 +1101,7 @@ func _capo_act() -> void:
 			var v := chain_view.view_for(tiles[0])
 			if v:
 				var from := v.global_position
-				var side_x := RIGHT_X - 30.0 if int(a.get("side", 0)) == Chain.Side.LEFT else 660.0
+				var side_x := RIGHT_X - 30.0 if int(a.get("side", 0)) == Chain.Side.LEFT else UI.W + 20.0
 				_ghost(v.face.texture, from, Vector2(side_x, from.y - 24), 0.0)
 			Sfx.play("shuffle", 0.8)
 			_refresh()

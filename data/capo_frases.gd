@@ -1264,7 +1264,8 @@ static func lines(capo_id: String, moment: String) -> Array:
 			var idx := _lang_index()
 			var out: Array = []
 			for entry in raw:
-				out.append(entry[idx] if entry.size() > idx else entry[0])
+				# En español pasa por Lang.t: si está elegido el español neutro, sale en tuteo
+				out.append(entry[idx] if idx > 0 and entry.size() > idx else Lang.t(entry[0]))
 			return out
 	return []
 

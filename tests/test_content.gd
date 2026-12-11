@@ -297,3 +297,14 @@ func test_todos_los_capos_tienen_frases() -> void:
 		for moment in ["intro", "azar", "jugada", "grande", "de_una", "habilidad", "gana", "pierde"]:
 			var raw: Array = CapoFrases.lines(id, moment)
 			assert_true(raw.size() > 0, "%s sin %s" % [id, moment])
+
+
+func test_espanol_neutro() -> void:
+	var before := TranslationServer.get_locale()
+	Lang.apply("es_neutro")
+	assert_eq(Lang.t("Elegí fichas"), "Elige fichas")
+	assert_eq(Lang.t("Me ganaste. Pero el café lo pagás vos."), "Me ganaste. Pero el café lo pagas tú.")
+	assert_true("vos" not in " ".join(CapoFrases.lines("el_cobrador", "pierde")), "frases en neutro")
+	Lang.apply("es")
+	assert_eq(Lang.t("Elegí fichas"), "Elegí fichas")
+	TranslationServer.set_locale(before)

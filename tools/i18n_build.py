@@ -629,7 +629,7 @@ IGNORE = {
     "pt_BR", "Español", "English", "Português", "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", "doble-N", "Windows Demo",
     "Buttons", "Pad", "Profile", "Godot Engine (MIT)", "Scarce12", "datagoblin (CC0)", "Steam", "Settings", "Sfx", "Music", "SFX", "Master", "Label", "Button", "LineEdit",
     "CheckBox", "TooltipLabel", "RichTextLabel", "TooltipPanel", "HSlider", "HSeparator", "Tiza: ", "Estampita del ",
-    "Estampita de la ", "Sobre de ", "Mesa Dorada", "+%s Mult", "x%s Mult", "x1.5 Mult", "+4 Mult", "CardView", "con las manos", "sin palabras",
+    "Estampita de la ", "Sobre de ", "Mesa Dorada", "+%s Mult", "x%s Mult", "x1.5 Mult", "+4 Mult", "CardView", "con las manos", "sin palabras", "Control", "pasar el mouse por encima", "Español (Arg.)", "Español (neutro)",
 }
 
 
@@ -680,6 +680,8 @@ def main():
         for k, (en, pt) in T.items():
             w.writerow([k, en, pt])
     print("textos.csv:", len(T), "claves")
+    import neutro_build  # el español neutro sale de estos mismos textos
+    neutro_build.main()
 
 
 if __name__ == "__main__":
