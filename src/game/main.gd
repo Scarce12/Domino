@@ -261,12 +261,7 @@ func _show_title_classic(menu: VBoxContainer) -> void:
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	# Fichas que caen despacio detrás del título
-	var rain := Control.new()
-	rain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(rain)
-	for i in 14:
-		_falling_tile(rain, randf() * 360.0)
+	screen.ready.connect(func(): TitleScreen.add_rain(screen), CONNECT_ONE_SHOT)
 
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -302,28 +297,6 @@ func _show_title_classic(menu: VBoxContainer) -> void:
 	foot.size = Vector2(74, 14)
 	screen.add_child(foot)
 	_set_screen(screen)
-
-
-func _falling_tile(parent: Control, start_y: float) -> void:
-	var a := randi_range(0, 6)
-	var b := randi_range(0, 6)
-	var tex := PixelArt.tile(a, b, [0, 0, 0, 1, 2, 3].pick_random(), false)
-	var t := TextureRect.new()
-	t.texture = tex
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	t.modulate = Color(1, 1, 1, randf_range(0.18, 0.4))
-	t.position = Vector2(randf_range(0, 620), start_y - 50)
-	t.pivot_offset = tex.get_size() / 2.0
-	t.rotation = randf_range(-0.6, 0.6)
-	parent.add_child(t)
-	var dur := randf_range(9.0, 16.0) * (410.0 - t.position.y) / 410.0
-	var tw := t.create_tween().set_parallel(true)
-	tw.tween_property(t, "position:y", 370.0, dur)
-	tw.tween_property(t, "rotation", t.rotation + randf_range(-1.5, 1.5), dur)
-	tw.chain().tween_callback(func():
-		t.queue_free()
-		if is_instance_valid(parent):
-			_falling_tile(parent, 0.0))
 
 
 func _start_run(seed_text: String, juego: String = "clasico", apuesta: int = 1, seeded: bool = false) -> void:

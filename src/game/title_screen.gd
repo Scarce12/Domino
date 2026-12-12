@@ -33,6 +33,7 @@ func setup(p_menu: Control) -> TitleScreen:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_rain(self)
 	_build_lamp()
 	_build_logo()
 	var tag := UI.label("dominó, apuestas y humo - un roguelite de fichas", UI.SMALL, Pal.CHALK_DIM,
@@ -50,6 +51,42 @@ func _ready() -> void:
 	foot.position = Vector2(UI.W - 80, 340)
 	foot.size = Vector2(74, 14)
 	add_child(foot)
+
+
+# ---------------------------------------------------------------- lluvia de fichas
+
+## Fichas que caen despacio detrás de todo (la usan las dos pantallas de inicio). Cubre la ventana
+## entera, aunque sea más ancha o más alta que el escenario.
+static func add_rain(screen: Control) -> void:
+	var rain := Control.new()
+	rain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(rain)
+	screen.move_child(rain, 0)
+	var area := Rect2(-screen.global_position, screen.get_viewport_rect().size)
+	for i in int(area.size.x / 45.0):
+		_falling_tile(rain, area, randf())
+
+
+## Una ficha que cae por `area`; `from` es en qué parte del recorrido arranca (0 = arriba de todo).
+static func _falling_tile(rain: Control, area: Rect2, from: float) -> void:
+	var tex := PixelArt.tile(randi_range(0, 6), randi_range(0, 6), [0, 0, 0, 1, 2, 3].pick_random(), false)
+	var t := TextureRect.new()
+	t.texture = tex
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.modulate = Color(1, 1, 1, randf_range(0.18, 0.4))
+	var top := area.position.y - 50.0
+	var bottom := area.end.y + 10.0
+	t.position = Vector2(randf_range(area.position.x, area.end.x - tex.get_width()), lerpf(top, bottom, from))
+	t.pivot_offset = tex.get_size() / 2.0
+	t.rotation = randf_range(-0.6, 0.6)
+	rain.add_child(t)
+	var dur := randf_range(9.0, 16.0) * (1.0 - from) + 0.01
+	var tw := t.create_tween().set_parallel(true)
+	tw.tween_property(t, "position:y", bottom, dur)
+	tw.tween_property(t, "rotation", t.rotation + randf_range(-1.5, 1.5), dur)
+	tw.chain().tween_callback(func():
+		t.queue_free()
+		_falling_tile(rain, area, 0.0))
 
 
 # ---------------------------------------------------------------- lámpara
@@ -172,6 +209,7 @@ func _wave() -> void:
 
 func _build_menu() -> void:
 	var board := PanelContainer.new()
+	_board = board
 	board.add_theme_stylebox_override("panel", PixelArt.frame_style(Pal.SLATE, 8))
 	var bx := roundf(UI.W * 0.25 - 108.0)
 	board.position = Vector2(bx, 122)
@@ -193,57 +231,67 @@ func _build_menu() -> void:
 
 # ---------------------------------------------------------------- la mesa
 
-## Entre el menú y el Capo: un paño con una partida a medio jugar. Cada tanto alguien pone una
-## ficha más en una punta (y cuando se llena, se levantan y empieza otra).
+## Abajo de todo, por debajo del menú: una partida a medio jugar. Cada tanto alguien pone una ficha
+## más en la punta derecha (la fila se corre para seguir centrada) y, cuando se llena, se levantan
+## todas y empieza otra.
+const TABLE_Y := 330.0
+
+var _board: Control
 var _table: Control
-var _chain: Array = []  # [a, b] de cada ficha, de izquierda a derecha
-const TABLE_TILES := 5
+var _table_max := 9
+var _table_tiles: Array[TextureRect] = []
+var _table_end := 0  # número de la punta derecha
 
 
 func _build_table() -> void:
-	var left := UI.W * 0.25 + 116.0
-	var right := UI.W * 0.78 - 72.0
 	_table = Control.new()
 	_table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_table.position = Vector2(roundf(left), 282)
-	_table.size = Vector2(roundf(right - left), 40)
+	_table.position = Vector2(roundf(UI.W / 2.0), TABLE_Y)
 	add_child(_table)
-	_table.modulate.a = 0.0
-	create_tween().tween_property(_table, "modulate:a", 1.0, 0.5).set_delay(1.3)
-	var a := randi_range(0, 6)
-	_chain = [[a, randi_range(0, 6)]]
-	_lay_out_table(false)
+	_table_end = randi_range(0, 6)
+	await get_tree().process_frame  # el menú ya tiene su tamaño final
+	if _board.position.y + _board.size.y > TABLE_Y - 3:
+		# Menú más alto (demo, o con mando conectado): la fila va a su derecha, con menos fichas
+		var left := UI.W * 0.25 + 116.0
+		var right := UI.W - 60.0
+		var w := PixelArt.tile(0, 0, Tile.Enhancement.NONE, true).get_width() + 1
+		_table_max = int((right - left) / w)
+		_table.position.x = roundf((left + right) / 2.0)
+	_add_table_tile()
 
 
 func _add_table_tile() -> void:
-	if _chain.size() >= TABLE_TILES:
-		_chain = [[randi_range(0, 6), randi_range(0, 6)]]
-		_lay_out_table(false)
+	if _table_tiles.size() >= _table_max:
+		for old in _table_tiles:
+			var out := old.create_tween().set_parallel(true)
+			out.tween_property(old, "position:y", 40.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			out.tween_property(old, "modulate:a", 0.0, 0.35)
+			out.chain().tween_callback(old.queue_free)
+		_table_tiles.clear()
 		return
-	var right_end: int = _chain.back()[1]
-	_chain.append([right_end, randi_range(0, 6)])
-	_lay_out_table(true)
-	Sfx.play("clack", randf_range(0.95, 1.1), -10.0)
-
-
-func _lay_out_table(animate_last: bool) -> void:
-	for c in _table.get_children():
-		c.queue_free()
-	var tex := PixelArt.tile(0, 0, Tile.Enhancement.NONE, true)
-	var w := tex.get_width() + 1
-	var x0 := roundf((_table.size.x - w * _chain.size()) / 2.0)
-	for i in _chain.size():
-		var t := TextureRect.new()
-		t.texture = PixelArt.tile(_chain[i][0], _chain[i][1], Tile.Enhancement.NONE, true)
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		t.position = Vector2(x0 + i * w, 8)
-		_table.add_child(t)
-		if animate_last and i == _chain.size() - 1:
-			t.position.y -= 26
+	var next := randi_range(0, 6)
+	var t := TextureRect.new()
+	t.texture = PixelArt.tile(_table_end, next, Tile.Enhancement.NONE, true)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_table_end = next
+	_table.add_child(t)
+	_table_tiles.append(t)
+	# Todas a su lugar: las de antes se corren media ficha y la nueva cae desde arriba
+	var w := t.texture.get_width() + 1
+	var x0 := roundf(-w * _table_tiles.size() / 2.0)
+	for i in _table_tiles.size():
+		var x := x0 + i * w
+		var tile := _table_tiles[i]
+		if tile == t:
+			t.position = Vector2(x, -24)
 			t.modulate.a = 0.0
 			var tw := t.create_tween().set_parallel(true)
-			tw.tween_property(t, "position:y", 8.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(t, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(t, "modulate:a", 1.0, 0.12)
+		else:
+			tile.create_tween().tween_property(tile, "position:x", x, 0.2).set_ease(Tween.EASE_OUT)
+	if _table_tiles.size() > 1:
+		Sfx.play("clack", randf_range(0.95, 1.1), -10.0)
 
 
 # ---------------------------------------------------------------- el Capo de la noche

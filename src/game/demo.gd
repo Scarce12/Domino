@@ -9,6 +9,6 @@ const MESAS := 2
 const STORE_URL := "https://store.steampowered.com/"
 const PITCH := [
 	"El juego completo tiene 8 mesas, 110 amuletos,",
-	"28 Capos, 32 estampitas, pactos, juegos y modo infinito.",
+	"34 Capos, 32 estampitas, pactos, juegos y modo infinito.",
 	"Si te gustó, agregalo a tu lista de deseados: nos ayuda un montón.",
 ]

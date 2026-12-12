@@ -400,7 +400,7 @@ T = {
     '+6 Mult si todas las fichas jugadas suman 6 o menos.': ('+6 Mult if every played tile adds up to 6 or less.', '+6 Mult se todas as peças jogadas somarem 6 ou menos.'),
     '-1 Mult base por cada ficha jugada (mínimo 1).': ('-1 base Mult for each tile played (minimum 1).', '-1 Mult base por cada peça jogada (mínimo 1).'),
     '1 ficha marcada se vuelve una ficha al azar con mejora.': ('1 marked tile becomes a random enhanced tile.', '1 peça marcada vira uma peça aleatória com melhoria.'),
-    '28 Capos, 32 estampitas, pactos, juegos y modo infinito.': ('28 Capos, 32 holy cards, pacts, starting sets and endless mode.', '28 Capos, 32 santinhos, pactos, jogos e modo infinito.'),
+    '34 Capos, 32 estampitas, pactos, juegos y modo infinito.': ('34 Capos, 32 holy cards, pacts, starting sets and endless mode.', '34 Capos, 32 santinhos, pactos, jogos e modo infinito.'),
     'A pelo': ('Bare-handed', 'Na raça'),
     'Al empezar cada ronda, 3 fichas de tu mano sin mejora se vuelven de Cristal.': ('At the start of each round, 3 unenhanced tiles in your hand become Glass.', 'No começo de cada rodada, 3 peças sem melhoria da sua mão viram de Cristal.'),
     'Al ganar una ronda en 2 turnos o menos, +$3.': ('When you win a round in 2 turns or fewer, +$3.', 'Ao vencer uma rodada em 2 turnos ou menos, +$3.'),
