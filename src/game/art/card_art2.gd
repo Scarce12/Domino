@@ -8,8 +8,7 @@ extends RefCounted
 ##   Tiza: pizarrón con marco de madera, la jugada dibujada en tiza y el borrador en el estante.
 ##   Sobre: paquete metalizado con los extremos sellados en zigzag y una etiqueta.
 ##   Pacto: pergamino enrollado con bordes quemados y sello de lacre con cintas.
-## Mismo tamaño que las cartas clásicas (38x54) para no tocar ningún armado de pantalla.
-## El diseño anterior sigue en PixelArt y se elige en Opciones.
+## Todas miden 38x54.
 
 const W := 38
 const H := 54

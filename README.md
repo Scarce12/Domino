@@ -8,7 +8,7 @@ Español, inglés y portugués. Mouse o mando. Builds de Windows (juego y demo) 
 - Diseño: [docs/GDD.md](docs/GDD.md)
 - Arquitectura y cómo correr: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)
 - Hoja de ruta: [docs/ROADMAP.md](docs/ROADMAP.md)
-- Steam (página, builds, lo que falta hacer a mano): [docs/STEAM.md](docs/STEAM.md)
+- **Guía completa para publicar en Steam**: [docs/STEAM.md](docs/STEAM.md)
 - Créditos y licencias de assets: [CREDITS.md](CREDITS.md)
 
 ## Requisitos

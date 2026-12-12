@@ -1,0 +1,9 @@
+# Completá estos números cuando Steamworks te los dé (no son secretos).
+# Juego completo
+APP_ID=
+DEPOT_ID=
+# Demo (es una app aparte)
+DEMO_APP_ID=
+DEMO_DEPOT_ID=
+# Carpeta donde descomprimiste el SDK de Steamworks (adentro tiene que estar tools\ContentBuilder)
+SDK=E:\tools\steamworks_sdk

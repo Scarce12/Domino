@@ -3,8 +3,7 @@ extends Control
 ## Pantalla de inicio nueva: una lámpara que se hamaca sobre el paño, el logo armado con fichas
 ## de dominó que caen una por una y cada tanto se van volteando en cadena (efecto dominó), y el
 ## "Capo de la noche": un Capo distinto cada vez, sentado a la derecha, que te habla.
-## El menú (botones) lo arma main.gd y se lo pasa armado. La pantalla anterior sigue en
-## Opciones como "Inicio clásico".
+## El menú (botones) lo arma main.gd y se lo pasa armado.
 
 const LETTERS := "DOMINOOM"
 const TILE_W := 40
@@ -55,7 +54,7 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- lluvia de fichas
 
-## Fichas que caen despacio detrás de todo (la usan las dos pantallas de inicio). Cubre la ventana
+## Fichas que caen despacio detrás de todo. Cubre la ventana
 ## entera, aunque sea más ancha o más alta que el escenario.
 static func add_rain(screen: Control) -> void:
 	var rain := Control.new()

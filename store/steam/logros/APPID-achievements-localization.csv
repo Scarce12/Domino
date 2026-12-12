@@ -1,0 +1,101 @@
+api_name,field,english,spanish,latam,brazilian
+primera_mesa,name,First Hand,Primera mano,Primera mano,Primeira Mão
+primera_mesa,desc,Beat Table 1.,Gánale a la Mesa 1.,Gánale a la Mesa 1.,Vença a Mesa 1.
+mitad,name,Halfway There,Mitad de camino,Mitad de camino,Metade do Caminho
+mitad,desc,Reach Table 5.,Llega a la Mesa 5.,Llega a la Mesa 5.,Chegue à Mesa 5.
+ganar,name,King of the Bar,Rey del bar,Rey del bar,Rei do Bar
+ganar,desc,Win a run.,Gana una run.,Gana una run.,Vença uma run.
+ganar_5,name,High Roller,Apostador,Apostador,Apostador
+ganar_5,desc,Win a run on Mesa Negra (stake 5) or higher.,Gana una run en la Mesa Negra (apuesta 5) o más.,Gana una run en la Mesa Negra (apuesta 5) o más.,Vença uma run na Mesa Negra (aposta 5) ou mais.
+ganar_8,name,Mesa Dorada,Mesa Dorada,Mesa Dorada,Mesa Dorada
+ganar_8,desc,Win a run on stake 8.,Gana una run en la apuesta 8.,Gana una run en la apuesta 8.,Vença uma run na aposta 8.
+nueve,name,Double Nine,Doble Nueve,Doble Nueve,Duplo Nove
+nueve,desc,Win a run with the Juego Doble Nueve set.,Gana una run con el Juego Doble Nueve.,Gana una run con el Juego Doble Nueve.,Vença uma run com o Juego Doble Nueve.
+capicua_real,name,Royal Capicúa,Capicúa Real,Capicúa Real,Capicúa Real
+capicua_real,desc,Make a Capicúa Real.,Haz una Capicúa Real.,Haz una Capicúa Real.,Faça uma Capicúa Real.
+mil,name,A Thousand,Mil,Mil,Mil
+mil,desc,"Score 1,000 points in one play.",Haz 1.000 puntos en una jugada.,Haz 1.000 puntos en una jugada.,Faça 1.000 pontos em uma jogada.
+cien_mil,name,A Hundred Grand,Cien mil,Cien mil,Cem Mil
+cien_mil,desc,"Score 100,000 points in one play.",Haz 100.000 puntos en una jugada.,Haz 100.000 puntos en una jugada.,Faça 100.000 pontos em uma jogada.
+millon,name,The Million,El millón,El millón,O Milhão
+millon,desc,"Score 1,000,000 points in one play.",Haz 1.000.000 de puntos en una jugada.,Haz 1.000.000 de puntos en una jugada.,Faça 1.000.000 de pontos em uma jogada.
+primer_turno,name,In One Go,De una,De una,De Primeira
+primer_turno,desc,Win a round on the first turn.,Gana una ronda en el primer turno.,Gana una ronda en el primer turno.,Vença uma rodada no primeiro turno.
+sin_descartar,name,Steady Hand,Pulso firme,Pulso firme,Mão Firme
+sin_descartar,desc,Beat a Capo without discarding.,Gánale a un Capo sin descartar.,Gánale a un Capo sin descartar.,Vença um Capo sem descartar.
+rico,name,Full Pockets,Bolsillo lleno,Bolsillo lleno,Bolso Cheio
+rico,desc,Have $50 or more.,Ten $50 o más.,Ten $50 o más.,Tenha $50 ou mais.
+cinco_amuletos,name,Full Table,Mesa llena,Mesa llena,Mesa Cheia
+cinco_amuletos,desc,Have 5 amulets at once.,Ten 5 amuletos a la vez.,Ten 5 amuletos a la vez.,Tenha 5 amuletos ao mesmo tempo.
+legendario,name,The Stuff of Legend,Cosa de leyenda,Cosa de leyenda,Coisa de Lenda
+legendario,desc,Get a legendary amulet.,Consigue un amuleto legendario.,Consigue un amuleto legendario.,Consiga um amuleto lendário.
+tres_pactos,name,Signed and Sealed,Firmado y sellado,Firmado y sellado,Assinado e Selado
+tres_pactos,desc,Sign 3 pacts in a single run.,Firma 3 pactos en una misma run.,Firma 3 pactos en una misma run.,Assine 3 pactos em uma mesma run.
+fenix,name,From the Ashes,De las cenizas,De las cenizas,Das Cinzas
+fenix,desc,Let La Fénix save you from losing.,Que La Fénix te salve de perder.,Que La Fénix te salve de perder.,Deixe La Fénix te salvar da derrota.
+devoto,name,Devout,Devoto,Devoto,Devoto
+devoto,desc,Use 25 holy cards (in total).,Usa 25 estampitas (en total).,Usa 25 estampitas (en total).,Use 25 santinhos (no total).
+todos_capos,name,You Know Everyone,Conoces a todos,Conoces a todos,Conhece Todo Mundo
+todos_capos,desc,Beat every Capo (in total).,Gánale a todos los Capos (en total).,Gánale a todos los Capos (en total).,Vença todos os Capos (no total).
+todos_juegos,name,Box Collector,Coleccionista de cajas,Coleccionista de cajas,Colecionador de Caixas
+todos_juegos,desc,Unlock every starting set.,Desbloquea todos los juegos iniciales.,Desbloquea todos los juegos iniciales.,Desbloqueie todos os jogos iniciais.
+escalera_larga,name,Royal Escalera,Escalera real,Escalera real,Escalera real
+escalera_larga,desc,Make an Escalera of 4 tiles or more.,Haz una Escalera de 4 fichas o más.,Haz una Escalera de 4 fichas o más.,Faça uma Escalera de 4 peças ou mais.
+tres_dobles,name,Double of doubles,Doble de doble,Doble de doble,Dupla de duplas
+tres_dobles,desc,Play 3 double tiles in one turn.,Juega 3 fichas dobles en un mismo turno.,Juega 3 fichas dobles en un mismo turno.,Jogue 3 peças duplas num mesmo turno.
+palo_cuatro,name,Thick Palo,Palo grueso,Palo grueso,Palo grosso
+palo_cuatro,desc,Make a Palo of 4 tiles or more.,Haz un Palo de 4 fichas o más.,Haz un Palo de 4 fichas o más.,Faça um Palo de 4 peças ou mais.
+capicua_blanca,name,Blank Capicúa,Capicúa en blanco,Capicúa en blanco,Capicúa em branco
+capicua_blanca,desc,Close a Capicúa with both ends blank.,Cierra una Capicúa con los dos extremos en blanco.,Cierra una Capicúa con los dos extremos en blanco.,Feche uma Capicúa com as duas pontas em branco.
+suelta_mil,name,One is enough,Una sola basta,Una sola basta,Uma só basta
+suelta_mil,desc,"Score 1,000 points playing a single tile.",Haz 1.000 puntos jugando una sola ficha.,Haz 1.000 puntos jugando una sola ficha.,Faça 1.000 pontos jogando uma só peça.
+diez_mil,name,Ten thousand,Diez mil,Diez mil,Dez mil
+diez_mil,desc,"Score 10,000 points in one play.",Haz 10.000 puntos en una jugada.,Haz 10.000 puntos en una jugada.,Faça 10.000 pontos numa jogada.
+mult_100,name,A hundred Mult,Cien de Mult,Cien de Mult,Cem de Mult
+mult_100,desc,Reach 100 Mult in one play.,Llega a 100 Mult en una jugada.,Llega a 100 Mult en una jugada.,Chegue a 100 Mult numa jogada.
+chips_1000,name,A thousand Chips,Mil Fichas,Mil Fichas,Mil Fichas
+chips_1000,desc,"Reach 1,000 Chips in one play.",Llega a 1.000 Fichas en una jugada.,Llega a 1.000 Fichas en una jugada.,Chegue a 1.000 Fichas numa jogada.
+tres_mejoras,name,Shop window,Vidriera,Vidriera,Vitrine
+tres_mejoras,desc,Play 3 enhanced tiles in one turn.,Juega 3 fichas con mejora en un mismo turno.,Juega 3 fichas con mejora en un mismo turno.,Jogue 3 peças com melhoria num mesmo turno.
+tres_cristal,name,Glassware,Cristalería,Cristalería,Cristaleira
+tres_cristal,desc,Play 3 Glass tiles in one turn.,Juega 3 fichas de Cristal en un mismo turno.,Juega 3 fichas de Cristal en un mismo turno.,Jogue 3 peças de Cristal num mesmo turno.
+mesa_larga,name,Long table,Mesa larga,Mesa larga,Mesa comprida
+mesa_larga,desc,Get the table to 15 tiles.,Que la mesa llegue a 15 fichas.,Que la mesa llegue a 15 fichas.,Faça a mesa chegar a 15 peças.
+dos_extremos,name,Ambidextrous,Ambidiestro,Ambidiestro,Ambidestro
+dos_extremos,desc,Play 3 tiles using both ends in one turn.,Juega 3 fichas usando los dos extremos en un mismo turno.,Juega 3 fichas usando los dos extremos en un mismo turno.,Jogue 3 peças usando as duas pontas num mesmo turno.
+cinco_tipos,name,Repertoire,Repertorio,Repertorio,Repertório
+cinco_tipos,desc,Make 5 different play types in one round.,Haz 5 tipos de jugada distintos en una misma ronda.,Haz 5 tipos de jugada distintos en una misma ronda.,Faça 5 tipos de jogada diferentes numa mesma rodada.
+ultimo_suspiro,name,Last gasp,Último suspiro,Último suspiro,Último suspiro
+ultimo_suspiro,desc,Win a round on the last turn.,Gana una ronda en el último turno.,Gana una ronda en el último turno.,Vença uma rodada no último turno.
+real_x3,name,Royalty,Realeza,Realeza,Realeza
+real_x3,desc,Make 3 Capicúa Reals (in total).,Haz 3 Capicúas Reales (en total).,Haz 3 Capicúas Reales (en total).,Faça 3 Capicúas Reales (no total).
+capicua_10,name,Palindromist,Capicuero,Capicuero,Capicueiro
+capicua_10,desc,Make 10 Capicúas (in total).,Haz 10 Capicúas (en total).,Haz 10 Capicúas (en total).,Faça 10 Capicúas (no total).
+sin_plata,name,Broke,Pato,Pato,Liso
+sin_plata,desc,Beat a Capo without a cent in your pocket.,Gánale a un Capo sin un peso en el bolsillo.,Gánale a un Capo sin un peso en el bolsillo.,Vença um Capo sem um tostão no bolso.
+sin_amuletos,name,Bare-handed,A pelo,A pelo,Na raça
+sin_amuletos,desc,Win a round at Table 3 or later with no amulets.,Gánale a una ronda de la Mesa 3 o más sin amuletos.,Gánale a una ronda de la Mesa 3 o más sin amuletos.,Vença uma rodada da Mesa 3 ou mais sem amuletos.
+ganar_rapido,name,Express,Express,Express,Expresso
+ganar_rapido,desc,Beat a Capo on the first turn.,Gánale a un Capo en el primer turno.,Gánale a un Capo en el primer turno.,Vença um Capo no primeiro turno.
+cien_rondas,name,Loyal regular,Parroquiano fiel,Parroquiano fiel,Freguês fiel
+cien_rondas,desc,Win 100 rounds (in total).,Gana 100 rondas (en total).,Gana 100 rondas (en total).,Vença 100 rodadas (no total).
+rico_100,name,Neighborhood millionaire,Millonario de barrio,Millonario de barrio,Milionário de bairro
+rico_100,desc,Have $100 or more.,Ten $100 o más.,Ten $100 o más.,Tenha $100 ou mais.
+coleccion_40,name,Fat boneyard,Pozo gordo,Pozo gordo,Monte gordo
+coleccion_40,desc,Have 40 tiles or more in your collection.,Ten 40 fichas o más en tu colección.,Ten 40 fichas o más en tu colección.,Tenha 40 peças ou mais na sua coleção.
+pozo_flaco,name,Slim boneyard,Pozo flaco,Pozo flaco,Monte magro
+pozo_flaco,desc,Have 15 tiles or fewer in your collection.,Ten 15 fichas o menos en tu colección.,Ten 15 fichas o menos en tu colección.,Tenha 15 peças ou menos na sua coleção.
+pactos_5,name,Sold soul,Alma vendida,Alma vendida,Alma vendida
+pactos_5,desc,Sign 5 pacts in a single run.,Firma 5 pactos en una misma run.,Firma 5 pactos en una misma run.,Assine 5 pactos numa mesma run.
+veinte_runs,name,Regular,Habitué,Habitué,Freguês
+veinte_runs,desc,Play 20 runs.,Juega 20 runs.,Juega 20 runs.,Jogue 20 runs.
+ganar_3,name,Three-time champ,Tricampeón,Tricampeón,Tricampeão
+ganar_3,desc,Win 3 runs.,Gana 3 runs.,Gana 3 runs.,Vença 3 runs.
+tres_juegos,name,Globetrotter,Trotamundos,Trotamundos,Andarilho
+tres_juegos,desc,Win with 3 different starting sets.,Gana con 3 juegos iniciales distintos.,Gana con 3 juegos iniciales distintos.,Vença com 3 jogos iniciais diferentes.
+devoto_100,name,Little saint,Santito,Santito,Santinho
+devoto_100,desc,Use 100 holy cards (in total).,Usa 100 estampitas (en total).,Usa 100 estampitas (en total).,Use 100 santinhos (no total).
+infinito_10,name,Beyond,Más allá,Más allá,Mais além
+infinito_10,desc,Reach Table 11 in endless mode.,Llega a la Mesa 11 en el modo infinito.,Llega a la Mesa 11 en el modo infinito.,Chegue à Mesa 11 no modo infinito.
+infinito_12,name,No ceiling,Sin techo,Sin techo,Sem teto
+infinito_12,desc,Reach Table 13 in endless mode.,Llega a la Mesa 13 en el modo infinito.,Llega a la Mesa 13 en el modo infinito.,Chegue à Mesa 13 no modo infinito.

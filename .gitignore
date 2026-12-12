@@ -18,3 +18,8 @@ Thumbs.db
 
 # Salidas del simulador
 /tools/sim_out/
+
+# Capturas y tráiler de la tienda (se regeneran con tools/media_tienda.ps1)
+/store/capturas/
+/store/trailer/
+/override.cfg

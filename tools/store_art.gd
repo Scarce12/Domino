@@ -5,19 +5,25 @@ extends SceneTree
 
 const BG_SHADER := preload("res://assets/shaders/background.gdshader")
 
-## nombre: [ancho base, alto base, escala, opciones]
+## nombre: [ancho base, alto base, escala, opciones]. Los tamaños finales son los que pide Steam.
+## Reglas de Steam: en las cápsulas solo puede ir el nombre del juego; en la biblioteca, el "hero" va
+## sin ningún texto. "rows" = en cuántos renglones va el logo, "k" = tamaño de sus fichas.
 const LAYOUTS := {
-	"header_capsule": [460, 215, 2, {"logo": 2, "logo_x": 0.3, "cards": "right", "tiles": 14}],
-	"small_capsule": [231, 87, 2, {"logo": 1, "logo_x": 0.5, "tiles": 8}],
-	"main_capsule": [616, 353, 2, {"logo": 3, "logo_x": 0.5, "logo_y": 0.3, "cards": "bottom", "tiles": 22, "tag": true}],
-	"vertical_capsule": [187, 224, 4, {"logo": 1, "logo_x": 0.5, "logo_y": 0.16, "cards": "bottom", "tiles": 10}],
-	"library_capsule": [200, 300, 3, {"logo": 1, "logo_x": 0.5, "logo_y": 0.14, "cards": "bottom", "tiles": 12, "tag": true}],
-	"library_hero": [480, 155, 8, {"cards": "sides", "tiles": 18}],
-	"library_logo": [320, 180, 4, {"logo": 2, "logo_x": 0.5, "logo_y": 0.5, "transparent": true}],
+	"header_capsule": [460, 215, 2, {"rows": 1, "k": 3, "logo_y": 0.27, "cast": 0.76, "cast_scale": 3, "cast_n": 5, "tiles": 14}],
+	"library_header": [460, 215, 2, {"rows": 1, "k": 3, "logo_y": 0.27, "cast": 0.76, "cast_scale": 3, "cast_n": 5, "tiles": 14}],
+	"small_capsule": [231, 87, 2, {"rows": 1, "k": 2, "logo_y": 0.5, "tiles": 7}],
+	"main_capsule": [616, 353, 2, {"rows": 1, "k": 4, "logo_y": 0.27, "cast": 0.73, "cast_scale": 4, "cast_n": 5, "tiles": 22}],
+	"vertical_capsule": [187, 224, 4, {"rows": 2, "k": 3, "logo_y": 0.31, "cast": 0.79, "cast_scale": 2, "cast_n": 3, "tiles": 10}],
+	"library_capsule": [200, 300, 3, {"rows": 2, "k": 3, "logo_y": 0.25, "cast": 0.73, "cast_scale": 3, "cast_n": 3, "tiles": 12}],
+	"library_hero": [480, 155, 8, {"sides": true, "tiles": 18}],
+	"library_logo": [320, 180, 4, {"rows": 2, "k": 5, "logo_y": 0.5, "transparent": true}],
 	"page_background": [719, 405, 2, {"tiles": 26, "dim": true}],
-	"community_icon": [46, 46, 4, {"icon": true}],
+	"community_icon": [46, 46, 4, {"icon": true, "jpg": true}],
 	"icon": [32, 32, 8, {"icon": true, "transparent": true}],
 }
+
+## Reparto: se intercalan cartas y Capos para que se vean las dos cosas.
+const CAST := ["am:domino_de_oro:3", "capo:la_heladera", "am:racha_caliente:2", "capo:el_ilusionista", "am:gato_negro:2"]
 
 var _font: Font
 
@@ -35,8 +41,11 @@ func _run() -> void:
 		var l: Array = LAYOUTS[name]
 		var img := await _render(l[0], l[1], l[3])
 		img.resize(l[0] * l[2], l[1] * l[2], Image.INTERPOLATE_NEAREST)
-		var path := "%s/%s.png" % [out, name]
-		img.save_png(path)
+		var path := "%s/%s.%s" % [out, name, "jpg" if l[3].get("jpg", false) else "png"]
+		if l[3].get("jpg", false):
+			img.save_jpg(path, 1.0)
+		else:
+			img.save_png(path)
 		print("arte: ", path, " ", img.get_size())
 	quit()
 
@@ -69,17 +78,13 @@ func _render(w: int, h: int, opt: Dictionary) -> Image:
 		for i in int(opt.get("tiles", 0)):
 			_tile(stage, rng, Vector2(rng.randf_range(-10, w - 10), rng.randf_range(-20, h - 20)),
 					rng.randf_range(0.25, 0.55) if opt.get("dim", false) else rng.randf_range(0.35, 0.95))
-		match opt.get("cards", ""):
-			"right":
-				_fan(stage, Vector2(w * 0.8, h * 0.55), 2, rng)
-			"bottom":
-				_fan(stage, Vector2(w * 0.5, h * 0.62), 2 if w >= 180 else 1, rng)
-			"sides":
-				_fan(stage, Vector2(w * 0.14, h * 0.55), 1, rng)
-				_fan(stage, Vector2(w * 0.86, h * 0.55), 1, rng)
-		if opt.has("logo"):
-			_logo(stage, Vector2(w * float(opt.get("logo_x", 0.5)), h * float(opt.get("logo_y", 0.42))), int(opt["logo"]),
-					opt.get("tag", false))
+		if opt.has("cast"):
+			_cast(stage, Vector2(w * 0.5, h * float(opt["cast"])), int(opt["cast_scale"]), int(opt["cast_n"]))
+		if opt.get("sides", false):
+			_cast(stage, Vector2(w * 0.13, h * 0.5), 2, 2, 0)
+			_cast(stage, Vector2(w * 0.87, h * 0.5), 2, 2, 2)
+		if opt.has("rows"):
+			_logo(stage, Vector2(w * 0.5, h * float(opt["logo_y"])), int(opt["rows"]), int(opt["k"]))
 
 	for i in 4:
 		await process_frame
@@ -101,48 +106,79 @@ func _tile(parent: Control, rng: RandomNumberGenerator, pos: Vector2, alpha: flo
 	parent.add_child(t)
 
 
-## Abanico de amuletos (los legendarios y raros más vistosos).
-func _fan(parent: Control, center: Vector2, scale: int, rng: RandomNumberGenerator) -> void:
-	var cards := [["racha_caliente", 2], ["domino_de_oro", 3], ["gato_negro", 2]]
-	for i in cards.size():
-		var tex := PixelArt.amuleto_card(cards[i][0], cards[i][1])
+## Fila de cartas y retratos de Capos, en abanico suave.
+func _cast(parent: Control, center: Vector2, scale: int, count: int, from: int = -1) -> void:
+	var first: int = from if from >= 0 else (CAST.size() - count) / 2
+	for i in count:
+		var parts: PackedStringArray = CAST[first + i].split(":")
+		var tex: Texture2D
+		if parts[0] == "am":
+			tex = PixelArt.amuleto_card(parts[1], int(parts[2]))
+		else:
+			tex = _portrait(parts[1])
+		var off := i - (count - 1) / 2.0
 		var t := TextureRect.new()
 		t.texture = tex
 		t.scale = Vector2(scale, scale)
 		t.pivot_offset = tex.get_size() / 2.0
-		t.position = (center - tex.get_size() / 2.0 + Vector2((i - 1) * 26 * scale, absf(i - 1) * 5 * scale)).round()
-		t.rotation = (i - 1) * 0.22 + rng.randf_range(-0.03, 0.03)
+		t.position = (center - tex.get_size() / 2.0 + Vector2(off * 33 * scale, absf(off) * 3 * scale)).round()
+		t.rotation = off * 0.07
 		parent.add_child(t)
 
 
-func _logo(parent: Control, center: Vector2, scale: int, tag: bool) -> void:
-	var holder := Control.new()
-	parent.add_child(holder)
-	var l := Label.new()
-	l.text = "DOMINOOM"
-	l.add_theme_font_override("font", _font)
-	l.add_theme_font_size_override("font_size", 32)
-	l.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
-	l.add_theme_color_override("font_outline_color", Pal.MULT_DARK)
-	l.add_theme_constant_override("outline_size", 4)
-	l.add_theme_color_override("font_shadow_color", Pal.INK)
-	l.add_theme_constant_override("shadow_offset_x", 2)
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	holder.add_child(l)
-	l.reset_size()
-	l.scale = Vector2(scale, scale)
-	l.position = (center - l.size * scale / 2.0).round()
-	if tag:
-		var s := Label.new()
-		s.text = "un roguelite de dominó"
-		s.add_theme_font_override("font", _font)
-		s.add_theme_font_size_override("font_size", 16)
-		s.add_theme_color_override("font_color", Pal.CHALK)
-		s.add_theme_color_override("font_outline_color", Pal.INK)
-		s.add_theme_constant_override("outline_size", 3)
-		holder.add_child(s)
-		s.reset_size()
-		s.position = (center + Vector2(-s.size.x / 2.0, l.size.y * scale / 2.0 - 2)).round()
+## Retrato de un Capo con marco de madera, del tamaño de una carta cuadrada.
+func _portrait(id: String) -> Texture2D:
+	var img := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Pal.INK)
+	img.fill_rect(Rect2i(1, 1, 30, 30), Pal.WOOD)
+	img.fill_rect(Rect2i(1, 1, 30, 1), Pal.WOOD_LIGHT)
+	img.fill_rect(Rect2i(3, 3, 26, 26), Pal.INK)
+	img.fill_rect(Rect2i(4, 4, 24, 24), Pal.SMOKE.darkened(0.3))
+	var icon := PixelArt.icon(id).get_image()
+	icon.convert(Image.FORMAT_RGBA8)
+	img.blend_rect(icon, Rect2i(0, 0, 24, 24), Vector2i(4, 4))
+	return ImageTexture.create_from_image(img)
+
+
+## El logo del juego: cada letra es una ficha de marfil y las dos O del medio van en rojo.
+func _logo(parent: Control, center: Vector2, rows: int, k: int) -> void:
+	const NAME := "DOMINOOM"
+	var tile := Vector2i(roundi(13.4 * k), 18 * k)
+	var gap := k + 1 if k > 2 else 1
+	var per_row := NAME.length() / rows
+	var total := Vector2(per_row * (tile.x + gap) - gap, rows * (tile.y + gap) - gap)
+	var look: Dictionary = PixelArt.TILE_LOOKS[Tile.Enhancement.NONE]
+	for i in NAME.length():
+		var img := Image.create_empty(tile.x, tile.y, false, Image.FORMAT_RGBA8)
+		img.fill(look["outline"])
+		img.fill_rect(Rect2i(1, 1, tile.x - 2, tile.y - 2), look["side_dark"])
+		img.fill_rect(Rect2i(1, 1, tile.x - 2, tile.y - 3), look["side"])
+		img.fill_rect(Rect2i(1, 1, tile.x - 2, tile.y - 3 - k), look["face"])
+		img.fill_rect(Rect2i(1, 1, tile.x - 2, 1), look["hl"])
+		img.fill_rect(Rect2i(1, 1, 1, tile.y - 3 - k), look["hl"])
+		img.fill_rect(Rect2i(tile.x - 2, 1, 1, tile.y - 3 - k), look["shade"])
+		for c in [Vector2i(0, 0), Vector2i(tile.x - 1, 0), Vector2i(0, tile.y - 1), Vector2i(tile.x - 1, tile.y - 1)]:
+			img.set_pixelv(c, Color.TRANSPARENT)
+		var pos := (center - total / 2.0 + Vector2((i % per_row) * (tile.x + gap), (i / per_row) * (tile.y + gap))).round()
+		var shadow := ColorRect.new()
+		shadow.color = Color(0, 0, 0, 0.5)
+		shadow.position = pos + Vector2(k, k)
+		shadow.size = tile
+		parent.add_child(shadow)
+		var t := TextureRect.new()
+		t.texture = ImageTexture.create_from_image(img)
+		t.position = pos
+		parent.add_child(t)
+		var l := Label.new()
+		l.text = NAME[i]
+		l.add_theme_font_override("font", _font)
+		l.add_theme_font_size_override("font_size", 16 * roundi(k * 1.34))
+		l.add_theme_color_override("font_color", Pal.MULT if i == 5 or i == 6 else Pal.INK)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.position = pos
+		l.size = Vector2(tile.x, tile.y - k * 2)
+		parent.add_child(l)
 
 
 ## Ícono: una ficha [6|6] dorada sobre una ficha de paño redonda.

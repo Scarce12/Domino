@@ -145,8 +145,9 @@ static func money_text(amount: int) -> String:
 static func format_number(n: int) -> String:
 	var s := str(absi(n))
 	var out := ""
+	var sep := "," if TranslationServer.get_locale().begins_with("en") else "."  # en inglés, 1,400
 	while s.length() > 3:
-		out = "." + s.substr(s.length() - 3) + out
+		out = sep + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
 

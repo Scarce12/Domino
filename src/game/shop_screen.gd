@@ -15,7 +15,6 @@ var run: RunState
 var shop: Shop
 
 var card_bar: CardBar
-var offers_box: HBoxContainer
 ## Contenedor de cada oferta, por índice de shop.offers (para animar y ubicar efectos).
 var _slots: Array[Control] = []
 var _sections: HBoxContainer
@@ -90,10 +89,12 @@ func _build() -> void:
 	v.add_child(HSeparator.new())
 	v.add_child(UI.label("Niveles de jugadas", UI.SMALL, Pal.CHALK_DIM))
 	lbl_levels = UI.label("", UI.SMALL, Pal.CHIPS_LIGHT)
-	v.add_child(lbl_levels)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(spacer)
+	# Ocupa lo que sobra y, si son muchas, se desplaza: nunca empuja los botones fuera de la pantalla
+	var levels_box := ScrollContainer.new()
+	levels_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	levels_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	levels_box.add_child(lbl_levels)
+	v.add_child(levels_box)
 	var btn_plays := UI.button("Jugadas", Pal.GRAY_DARK)
 	btn_plays.pressed.connect(func():
 		_close_overlay()
@@ -126,12 +127,6 @@ func _build() -> void:
 	counter.size = Vector2(RIGHT_W, 236)
 	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(counter)
-	offers_box = HBoxContainer.new()
-	offers_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	offers_box.add_theme_constant_override("separation", 12)
-	offers_box.position = Vector2(RIGHT_X, 86)
-	offers_box.size = Vector2(RIGHT_W, 220)
-	add_child(offers_box)
 	_sections = HBoxContainer.new()
 	_sections.alignment = BoxContainer.ALIGNMENT_CENTER
 	_sections.add_theme_constant_override("separation", 10)
@@ -172,17 +167,11 @@ func _refresh() -> void:
 	btn_collection.text = Lang.t("Colección (%d)") % run.collection.size()
 	card_bar.refresh()
 
-	for c in offers_box.get_children():
-		c.queue_free()
 	for c in _sections.get_children():
 		c.queue_free()
 	_slots.clear()
 	for i in shop.offers.size():
 		_slots.append(_offer_slot(i))
-	if Settings.shop_classic:
-		for slot in _slots:
-			offers_box.add_child(slot)
-		return
 	# Tienda por secciones: el mostrador (cambia al barajar) y el sobre (nuevo con cada rival)
 	var counter := _section("MOSTRADOR", "Cambia al barajar", Pal.FELT_DARK.lightened(0.06))
 	var pack := _section("SOBRE", "Se renueva", Color("3a2418"), true)
@@ -226,8 +215,8 @@ func _offer_slot(i: int) -> Control:
 	var kind_names := {"amuleto": "Amuleto", "tiza": "Tiza", "estampita": "Estampita", "sobre": "Sobre"}
 	var ribbon := UI.label(kind_names[offer["kind"]], UI.SMALL, KIND_COLORS[offer["kind"]], HORIZONTAL_ALIGNMENT_CENTER)
 	ribbon.tooltip_text = "El sobre cambia con cada rival: barajar no lo cambia." if offer["kind"] == "sobre" else ""
-	# En la tienda por secciones el sobre ya tiene su título: no repite la cinta
-	if offer["kind"] != "sobre" or Settings.shop_classic:
+	# El sobre ya tiene su título: no repite la cinta
+	if offer["kind"] != "sobre":
 		slot.add_child(ribbon)
 	var holder := CenterContainer.new()
 	holder.custom_minimum_size = Vector2(PixelArt.CARD_W * CARD_SCALE, (PixelArt.CARD_H + 2) * CARD_SCALE)

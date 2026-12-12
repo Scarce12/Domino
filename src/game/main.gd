@@ -14,8 +14,6 @@ var _safe_left := 0.0
 var _safe_right := 0.0
 var _touch_tip: TouchTip
 const DISSOLVE := preload("res://assets/shaders/dissolve.gdshader")
-var _logo_letters: Array[Label] = []
-var _logo_time := 0.0
 var _screen: Control
 var _overlay: Control
 var _crt: ColorRect
@@ -81,20 +79,6 @@ func shake(strength: float, duration: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _logo_letters.is_empty() and is_instance_valid(_logo_letters[0]):
-		_logo_time += delta
-		# El ancho real de cada letra se conoce recién cuando el tema ya se aplicó: se acomoda cada cuadro
-		var total := 0.0
-		for letter in _logo_letters:
-			total += letter.size.x * 2.0
-		var x := 320.0 - total / 2.0
-		for i in _logo_letters.size():
-			var letter := _logo_letters[i]
-			letter.position = Vector2(roundf(x), roundf(6.0 + sin(_logo_time * 2.4 - i * 0.55) * 4.0))
-			x += letter.size.x * 2.0
-			var phase := fmod(_logo_time, 4.5) * 5.0 - i * 0.6
-			var glow := clampf(1.0 - absf(phase - 1.0), 0.0, 1.0)
-			letter.modulate = Color.WHITE.lerp(Color(1.7, 1.7, 1.5), glow)
 	if _shake_time > 0.0:
 		_shake_time -= delta
 		var s := _shake_strength * clampf(_shake_time / 0.25, 0.0, 1.0)
@@ -200,14 +184,10 @@ func _show_title() -> void:
 	_bg_intensity(1.4)
 	Sfx.play_music("menu")
 	var menu := _title_menu()
-	if not Settings.title_classic:
-		_logo_letters.clear()
-		_set_screen(TitleScreen.new().setup(menu))
-		return
-	_show_title_classic(menu)
+	_set_screen(TitleScreen.new().setup(menu))
 
 
-## Botones del menú principal (los usan las dos pantallas de inicio).
+## Botones del menú principal (la pantalla la arma TitleScreen).
 func _title_menu() -> VBoxContainer:
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 4)
@@ -253,50 +233,6 @@ func _title_menu() -> VBoxContainer:
 		demo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		menu.add_child(demo)
 	return menu
-
-
-## Pantalla de inicio anterior (Opciones > Inicio clásico).
-func _show_title_classic(menu: VBoxContainer) -> void:
-	var screen := Control.new()
-	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	# Fichas que caen despacio detrás del título
-	screen.ready.connect(func(): TitleScreen.add_rain(screen), CONNECT_ONE_SHOT)
-
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 6)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen.add_child(v)
-
-	var logo_holder := Control.new()
-	logo_holder.custom_minimum_size = Vector2(0, 72)
-	v.add_child(logo_holder)
-	# Logo letra por letra: ondula como una ola y un brillo lo recorre cada tanto (ver _process)
-	_logo_letters.clear()
-	_logo_time = 0.0
-	for ch in "DOMINOOM":
-		var letter := UI.label(ch, UI.BIG, Pal.GOLD_LIGHT)
-		letter.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		letter.add_theme_color_override("font_outline_color", Pal.MULT_DARK)
-		letter.add_theme_constant_override("outline_size", 4)
-		letter.add_theme_color_override("font_shadow_color", Pal.INK)
-		letter.add_theme_constant_override("shadow_offset_x", 2)
-		letter.add_theme_constant_override("shadow_offset_y", 2)
-		logo_holder.add_child(letter)
-		letter.scale = Vector2(2, 2)
-		_logo_letters.append(letter)
-	v.add_child(UI.label("dominó, apuestas y humo - un roguelite de fichas", UI.SMALL, Pal.CHALK_DIM,
-			HORIZONTAL_ALIGNMENT_CENTER))
-
-	v.add_child(menu)
-
-	var foot := UI.label("v%s" % ProjectSettings.get_setting("application/config/version", "0.3"), UI.SMALL, Color(Pal.CHALK, 0.3), HORIZONTAL_ALIGNMENT_RIGHT)
-	foot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	foot.position = Vector2(560, 340)
-	foot.size = Vector2(74, 14)
-	screen.add_child(foot)
-	_set_screen(screen)
 
 
 func _start_run(seed_text: String, juego: String = "clasico", apuesta: int = 1, seeded: bool = false) -> void:
@@ -1014,11 +950,7 @@ func _show_options() -> void:
 	_toggle(grid, "Filtro CRT", Settings.crt, func(x): Settings.crt = x)
 	_toggle(grid, "Temblor de pantalla", Settings.screen_shake, func(x): Settings.screen_shake = x)
 	_toggle(grid, "Pantalla completa", Settings.fullscreen, func(x): Settings.fullscreen = x)
-	_toggle(grid, "Píxeles exactos", Settings.pixel_perfect, func(x): Settings.pixel_perfect = x)
 	_toggle(grid, "Elegir semilla", Settings.seed_select, func(x): Settings.seed_select = x)
-	_toggle(grid, "Tienda clásica", Settings.shop_classic, func(x): Settings.shop_classic = x)
-	_toggle(grid, "Cartas clásicas", Settings.cards_classic, func(x): Settings.cards_classic = x)
-	_toggle(grid, "Inicio clásico", Settings.title_classic, func(x): Settings.title_classic = x)
 	var speed_row := HBoxContainer.new()
 	var sl := UI.label("Velocidad", UI.SMALL, Pal.CHALK)
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

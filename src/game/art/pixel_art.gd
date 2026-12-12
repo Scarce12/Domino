@@ -6,8 +6,6 @@ extends RefCounted
 const TILE_THICKNESS := 3
 
 static var _cache: Dictionary = {}
-## Cartas con el diseño anterior (Opciones). Si es false se usan las de CardArt2.
-static var classic_cards := false
 
 ## Paleta de cada tipo de ficha: cuerpo, brillo, sombra, canto, canto oscuro, contorno, ranura.
 const TILE_LOOKS := {
@@ -440,45 +438,6 @@ static func _window(img: Image, light: Color, dark: Color, pattern: String, seed
 		img.set_pixel(x, WIN.position.y, img.get_pixel(x, WIN.position.y).darkened(0.35))
 
 
-## Ícono centrado en la ventana, con sombra.
-static func _window_icon(img: Image, icon_img: Image, dy: int = 0) -> void:
-	var ox := WIN.position.x + (WIN.size.x - icon_img.get_width()) / 2
-	var oy := WIN.position.y + (WIN.size.y - icon_img.get_height()) / 2 + dy
-	for y in icon_img.get_height():
-		for x in icon_img.get_width():
-			if icon_img.get_pixel(x, y).a > 0.5:
-				var px := ox + x + 1
-				var py := oy + y + 2
-				if WIN.has_point(Vector2i(px, py)):
-					img.set_pixel(px, py, img.get_pixel(px, py).darkened(0.45))
-	_blit_icon(img, icon_img, ox, oy)
-
-
-## Gemas de rareza en la placa (1 a 4): rombos facetados de 7x7.
-static func _gems(img: Image, count: int, color: Color) -> void:
-	var step := 7
-	var total := count * step - 1
-	var x0 := PLAQUE.position.x + (PLAQUE.size.x - total) / 2
-	var y0 := PLAQUE.position.y + 2
-	for i in count:
-		var cx := x0 + i * step + 3
-		for row in 7:
-			var half := 3 - absi(row - 3)
-			_rect(img, cx - half, y0 + row, half * 2 + 1, 1, Pal.INK)
-		for row in range(1, 6):
-			var half := 2 - absi(row - 3)
-			for dx in range(-half, half + 1):
-				var c := color
-				if row < 3:
-					c = color.lightened(0.25) if dx <= 0 else color
-				elif row > 3:
-					c = color.darkened(0.3)
-				elif dx > 0:
-					c = color.darkened(0.15)
-				_px(img, cx + dx, y0 + row, c)
-		_px(img, cx - 1, y0 + 2, Pal.WHITE)
-
-
 ## Estrellita de 5 puntas en miniatura (5x5).
 static func _star(img: Image, x: int, y: int, c: Color) -> void:
 	_px(img, x + 2, y, c)
@@ -499,156 +458,26 @@ static func _mini_tile(img: Image, x: int, y: int, top: Color, bottom: Color, fa
 	_px(img, x + 2, y + 6, bottom)
 
 
-## Dibujo de la jugada en la placa de la tiza.
-static func _jugada_glyph(img: Image, jugada: int) -> void:
-	var y := PLAQUE.position.y + 1
-	var red := Pal.PIP_COLORS[3]
-	var blue := Pal.PIP_COLORS[1]
-	var green := Pal.PIP_COLORS[2]
-	var gold := Pal.GOLD
-	var tiles: Array = []  # [top, bottom, dy, face]
-	match jugada:
-		Scoring.Jugada.SUELTA:
-			tiles = [[blue, green, 0, Pal.IVORY]]
-		Scoring.Jugada.PAREJA:
-			tiles = [[blue, green, 0, Pal.IVORY], [green, red, 0, Pal.IVORY]]
-		Scoring.Jugada.DOBLE:
-			tiles = [[red, red, 0, Pal.GOLD_LIGHT]]
-		Scoring.Jugada.TRIO:
-			tiles = [[blue, green, 0, Pal.IVORY], [green, red, 0, Pal.IVORY], [red, blue, 0, Pal.IVORY]]
-		Scoring.Jugada.PALO:
-			tiles = [[red, blue, 0, Pal.IVORY], [red, green, 0, Pal.IVORY], [red, red, 0, Pal.IVORY]]
-		Scoring.Jugada.ESCALERA:
-			tiles = [[blue, green, 2, Pal.IVORY], [green, red, 1, Pal.IVORY], [red, gold, 0, Pal.IVORY]]
-		Scoring.Jugada.DOBLE_DOBLE:
-			tiles = [[blue, blue, 0, Pal.GOLD_LIGHT], [red, red, 0, Pal.GOLD_LIGHT]]
-		Scoring.Jugada.CAPICUA:
-			tiles = [[gold, blue, 0, Pal.IVORY], [blue, red, 0, Pal.IVORY], [red, gold, 0, Pal.IVORY]]
-		Scoring.Jugada.CAPICUA_REAL:
-			tiles = [[gold, blue, 0, Pal.IVORY], [blue, blue, 0, Pal.GOLD_LIGHT], [blue, gold, 0, Pal.IVORY]]
-	var total := tiles.size() * 5 - 1
-	var x := PLAQUE.position.x + (PLAQUE.size.x - total) / 2
-	for t in tiles:
-		_mini_tile(img, x, y + 1 - int(t[2]) + 1 - 1, t[0], t[1], t[3])
-		x += 5
-	if jugada == Scoring.Jugada.CAPICUA_REAL:
-		# coronita
-		_px(img, PLAQUE.end.x - 3, PLAQUE.position.y + 1, Pal.GOLD_LIGHT)
-		_px(img, PLAQUE.position.x + 2, PLAQUE.position.y + 1, Pal.GOLD_LIGHT)
+# Las cartas de la tienda las dibuja CardArt2; acá solo se guardan en el caché.
 
-
-## Carta de amuleto: marco del color de la rareza, fondo con rombos y gemas de rareza.
 static func amuleto_card(id: String, rarity: int) -> Texture2D:
-	if not classic_cards:
-		return _cached("v2_am_%s" % id, func(): return CardArt2.amuleto(id, rarity))
-	return _cached("am_%s" % id, func():
-		var col: Color = Pal.RARITY.get(rarity, Pal.RARITY[0])
-		var frame := col if rarity < 3 else Pal.GOLD
-		var rivet := Pal.GOLD if rarity < 3 else Pal.NEON_PURPLE.lightened(0.3)
-		var img := _card_shell(frame, Pal.CHARCOAL, rivet)
-		_window(img, col.lerp(Pal.CHALK, 0.25).darkened(0.25), Pal.SLATE.lerp(col, 0.22), "diamonds", id.hash())
-		_window_icon(img, Icons.get_icon(id))
-		if rarity >= 2:
-			var trim := Pal.GOLD_LIGHT if rarity == 2 else Pal.NEON_PURPLE.lightened(0.2)
-			var r := WIN.grow(2)
-			_rect(img, r.position.x, r.position.y, r.size.x, 1, trim)
-			_rect(img, r.position.x, r.end.y - 1, r.size.x, 1, trim.darkened(0.3))
-			_rect(img, r.position.x, r.position.y, 1, r.size.y, trim.darkened(0.1))
-			_rect(img, r.end.x - 1, r.position.y, 1, r.size.y, trim.darkened(0.3))
-			# joya en el centro del marco superior
-			var gx := CARD_W / 2
-			_rect(img, gx - 2, 0, 4, 4, Pal.INK)
-			_rect(img, gx - 1, 1, 2, 2, trim)
-			_px(img, gx - 1, 1, Pal.WHITE)
-		_gems(img, rarity + 1, col.lightened(0.15))
-		return img)
+	return _cached("am_%s" % id, func(): return CardArt2.amuleto(id, rarity))
 
 
-## Estampita: estilo de estampita religiosa (marco dorado, rayos de luz, placa crema con estrellitas).
 static func estampita_card(id: String) -> Texture2D:
-	if not classic_cards:
-		return _cached("v2_es_%s" % id, func(): return CardArt2.estampita(id))
-	return _cached("es_%s" % id, func():
-		# Marco rosa de estampita (distinto del dorado de los legendarios)
-		var img := _card_shell(Color("d8607e"), Color("efe2c0"), Pal.MULT)
-		_window(img, Color("fff3d0"), Color("c9a86a"), "rays", id.hash())
-		# arco superior
-		for x in range(WIN.position.x, WIN.end.x):
-			var dx := absf(x - (WIN.position.x + WIN.size.x / 2.0 - 0.5))
-			var top := WIN.position.y + int(dx * dx / 28.0)
-			for y in range(WIN.position.y, mini(top, WIN.end.y)):
-				img.set_pixel(x, y, Pal.GOLD_DARK)
-			if top < WIN.end.y:
-				img.set_pixel(x, top, Pal.GOLD_LIGHT)
-		_window_icon(img, Icons.get_icon(id), 2)
-		for i in 3:
-			_star(img, PLAQUE.position.x + 4 + i * 8, PLAQUE.position.y + 3, Pal.GOLD_DARK if i != 1 else Pal.MULT)
-		return img)
+	return _cached("es_%s" % id, func(): return CardArt2.estampita(id))
 
 
-## Tiza: pizarra con la barrita de tiza y, en la placa, un dibujito de la jugada que sube.
 static func tiza_card(jugada: int) -> Texture2D:
-	if not classic_cards:
-		return _cached("v2_tiza_%d" % jugada, func(): return CardArt2.tiza(jugada))
-	return _cached("tiza_%d" % jugada, func():
-		# Marco de tiza blanca (distinto del azul de los amuletos comunes)
-		var img := _card_shell(Color("d6e2df"), Pal.SLATE, Pal.CHALK)
-		_window(img, Pal.SLATE_LIGHT.lightened(0.25), Pal.SLATE, "slate", jugada)
-		# garabato de tiza en el fondo
-		for i in 6:
-			_px(img, WIN.position.x + 3 + i * 4, WIN.end.y - 4 - (i % 2), Color(Pal.CHALK, 0.5))
-		_window_icon(img, Icons.get_icon("tiza"))
-		_jugada_glyph(img, jugada)
-		return img)
+	return _cached("tiza_%d" % jugada, func(): return CardArt2.tiza(jugada))
 
 
-## Sobre cerrado: borde superior dentado, fondo metalizado y abanico de cartas en la placa.
 static func sobre_card(id: String) -> Texture2D:
-	if not classic_cards:
-		return _cached("v2_sobre_%s" % id, func(): return CardArt2.sobre(id))
-	return _cached("sobre_%s" % id, func():
-		var col: Color = {"fichas": Color("8a2a3a"), "estampitas": Pal.GOLD_DARK, "tizas": Pal.CHIPS_DARK}[id]
-		var img := _card_shell(col.lightened(0.15), col.darkened(0.45), Pal.GOLD_LIGHT)
-		_window(img, col.lightened(0.35), col.darkened(0.3), "foil", id.hash())
-		_window_icon(img, Icons.get_icon("sobre_%s" % id))
-		# borde dentado (sobre cerrado a presión)
-		for x in CARD_W:
-			if x % 4 < 2:
-				img.set_pixel(x, 0, Color.TRANSPARENT)
-				if x > 0 and x < CARD_W - 1:
-					img.set_pixel(x, 1, Pal.INK)
-		# abanico de 3 cartas
-		var bx := PLAQUE.position.x + 9
-		var by := PLAQUE.position.y + 2
-		for i in 3:
-			_rect(img, bx + i * 3, by + (1 if i != 1 else 0), 5, 7, Pal.INK)
-			_rect(img, bx + i * 3 + 1, by + 1 + (1 if i != 1 else 0), 3, 5, [Pal.MULT_LIGHT, Pal.GOLD_LIGHT, Pal.CHIPS_LIGHT][i])
-		return img)
+	return _cached("sobre_%s" % id, func(): return CardArt2.sobre(id))
 
 
-## Pacto: un contrato de pergamino con sello de lacre.
 static func pacto_card(id: String) -> Texture2D:
-	if not classic_cards:
-		return _cached("v2_pa_%s" % id, func(): return CardArt2.pacto(id))
-	return _cached("pa_%s" % id, func():
-		var wax := Color("a8202c")
-		var img := _card_shell(Color("5a1a22"), Color("e8d8b0"), Pal.GOLD_DARK)
-		_window(img, Color("f2e4bc"), Color("b89860"), "slate", id.hash())
-		_window_icon(img, Icons.get_icon(Pactos.DEFS[id]["icon"]), -1)
-		# renglones del contrato en la placa
-		for i in 3:
-			_rect(img, PLAQUE.position.x + 3, PLAQUE.position.y + 2 + i * 3, 14 - i * 3, 1, Color("8a6a40"))
-		# sello de lacre
-		var cx := PLAQUE.end.x - 6
-		var cy := PLAQUE.position.y + 5
-		for y in range(-4, 5):
-			for x in range(-4, 5):
-				var d := Vector2(x, y).length()
-				if d <= 4.2:
-					img.set_pixel(cx + x, cy + y, Pal.INK if d > 3.4 else (wax.lightened(0.25) if x + y < -2 else wax))
-		_rect(img, cx - 1, cy - 1, 3, 3, wax.darkened(0.35))
-		_px(img, cx, cy, Pal.GOLD)
-		return img)
+	return _cached("pa_%s" % id, func(): return CardArt2.pacto(id))
 
 
 ## Juego inicial: la caja de madera del dominó, con el color del juego.
